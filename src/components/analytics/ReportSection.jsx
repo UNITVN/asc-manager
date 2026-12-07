@@ -13,10 +13,10 @@ function Loading() {
 /**
  * A server-computed section (acquisition, usage, subscriptions). `tables`: [{ title, rows(data), columns, territory? }].
  */
-export default function ReportSection({ section, app, range, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
+export default function ReportSection({ section, app, range, filters = {}, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
   const { data, error, loading, reload } = useAsync(
-    () => fetchAnalyticsSection(section, app.id, app.accountId, range),
-    [section, app.id, app.accountId, range],
+    () => fetchAnalyticsSection(section, app.id, app.accountId, range, filters),
+    [section, app.id, app.accountId, range, filters],
   );
   const [enabling, setEnabling] = useState(false);
   const [enableError, setEnableError] = useState(null);

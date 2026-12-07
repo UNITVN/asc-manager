@@ -46,3 +46,35 @@ export function normalizeAnalyticsSection(section) {
   if (LEGACY[section]) return LEGACY[section];
   return ANALYTICS_SECTION_IDS.includes(section) ? section : "overview";
 }
+
+/** Filter dimensions, in menu order, with their labels. */
+export const FILTER_DIM_LABELS = {
+  territory: "Territory",
+  device: "Device",
+  platformVersion: "Platform Version",
+  appVersion: "App Version",
+  sourceType: "Source Type",
+  pageType: "Page Type",
+};
+
+const ALL_DIMS = Object.keys(FILTER_DIM_LABELS);
+const DETAILED_DIMS = ["territory", "pageType", "sourceType"];
+
+/** Dims each section's reports carry (see server FACT_KINDS / Sales & Trends columns). */
+const SECTION_FILTER_DIMS = {
+  overview: ALL_DIMS,
+  metrics: ALL_DIMS,
+  sources: ["territory", "device", "platformVersion", "sourceType", "pageType"],
+  "product-pages": DETAILED_DIMS,
+  "in-app-events": DETAILED_DIMS,
+  campaigns: DETAILED_DIMS,
+  retention: ["appVersion", "device", "platformVersion", "territory", "sourceType"],
+  cohorts: ["territory", "device", "sourceType"],
+  sales: ["territory", "device"],
+  subscriptions: ["territory"],
+  offers: ["territory"],
+};
+
+export function sectionFilterDims(section) {
+  return SECTION_FILTER_DIMS[section] ?? [];
+}

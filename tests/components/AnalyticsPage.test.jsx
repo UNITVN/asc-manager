@@ -7,6 +7,7 @@ vi.mock("../../src/api/analytics.js", () => ({
   fetchAnalyticsStatus: vi.fn(),
   enableAnalytics: vi.fn(),
   fetchAnalyticsSection: vi.fn(),
+  fetchAnalytics: vi.fn(),
 }));
 
 vi.mock("../../src/api/index.js", () => ({
@@ -16,7 +17,7 @@ vi.mock("../../src/api/index.js", () => ({
 }));
 
 import AnalyticsPage from "../../src/components/AnalyticsPage.jsx";
-import { fetchAnalyticsStatus, enableAnalytics, fetchAnalyticsSection } from "../../src/api/analytics.js";
+import { fetchAnalyticsStatus, enableAnalytics, fetchAnalyticsSection, fetchAnalytics } from "../../src/api/analytics.js";
 import { SECTION_METRICS } from "../../src/lib/analyticsMetrics.js";
 
 const APP = { id: "6822178568", accountId: "acc-1", name: "My App" };
@@ -42,7 +43,8 @@ function Harness({ initial = "overview", canEdit = true }) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  fetchAnalyticsStatus.mockResolvedValue({ state: "ready", latestDate: "2026-12-06" });
+  fetchAnalyticsStatus.mockResolvedValue({ state: "ready", latestDate: "2026-12-06", features: { inAppEvents: false } });
+  fetchAnalytics.mockImplementation(async (path) => (path === "filters" ? { territory: ["US", "VN"], device: ["iPhone"] } : {}));
   fetchAnalyticsSection.mockImplementation(async (section) => {
     if (section === "overview") {
       return { range: { from: "2026-12-05", to: "2026-12-06", days: 2 }, tiles: overviewTiles() };
@@ -57,7 +59,7 @@ describe("AnalyticsPage", () => {
     for (const m of SECTION_METRICS.overview) {
       expect(await screen.findByRole("button", { name: new RegExp(`^${m.label}`) })).toBeInTheDocument();
     }
-    expect(fetchAnalyticsSection).toHaveBeenCalledWith("overview", APP.id, APP.accountId, { days: 30 });
+    expect(fetchAnalyticsSection).toHaveBeenCalledWith("overview", APP.id, APP.accountId, { days: 30 }, {});
   });
 
   it("shows preparing state", async () => {
@@ -91,6 +93,27 @@ describe("AnalyticsPage", () => {
       expect(fetchAnalyticsSection.mock.calls.some(([s, , , r]) => s === "subscriptions" && r?.days === 7)).toBe(true),
     );
     expect(screen.getByRole("heading", { name: "Subscriptions" })).toBeInTheDocument();
+  });
+
+  it("filters reach the section and unsupported dims drop when the section changes", async () => {
+    render(<Harness />);
+    await screen.findByRole("button", { name: /^Impressions/ });
+    await userEvent.click(screen.getByRole("button", { name: "Add Filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Device" }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: "iPhone" }));
+    await waitFor(() =>
+      expect(fetchAnalyticsSection).toHaveBeenCalledWith("overview", APP.id, APP.accountId, { days: 30 }, { device: ["iPhone"] }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Subscriptions" }));
+    await waitFor(() =>
+      expect(fetchAnalyticsSection).toHaveBeenLastCalledWith("subscriptions", APP.id, APP.accountId, { days: 30 }, {}),
+    );
+    expect(screen.queryByText("Device: iPhone")).not.toBeInTheDocument();
+  });
+
+  it("In-App Events is disabled until status reports the feature", async () => {
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "In-App Events" })).toHaveAttribute("aria-disabled", "true"));
   });
 
   it("selecting Conversion Rate tile shows chart labelled Conversion Rate", async () => {

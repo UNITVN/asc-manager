@@ -18,10 +18,10 @@ const OWNER = {
 };
 const SECTION_TITLE = { acquisition: "Acquisition", sales: "Sales", usage: "Usage", subscriptions: "Subscriptions" };
 
-export default function OverviewSection({ app, range, canEdit, onNavigate }) {
+export default function OverviewSection({ app, range, filters = {}, canEdit, onNavigate }) {
   const overview = useAsync(
-    () => fetchAnalyticsSection("overview", app.id, app.accountId, range),
-    [app.id, app.accountId, range],
+    () => fetchAnalyticsSection("overview", app.id, app.accountId, range, filters),
+    [app.id, app.accountId, range, filters],
   );
   const status = useAsync(() => fetchAnalyticsStatus(app.id, app.accountId), [app.id, app.accountId]);
   const [enabling, setEnabling] = useState(false);
