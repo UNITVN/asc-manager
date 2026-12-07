@@ -1,10 +1,12 @@
 import { computeChartNiceMax, estimateChartLeftPad, formatAxisDate } from "./salesMetrics.js";
 
-// "sales" keeps fractional steps, which ratio and currency series need.
-const defaultNiceMax = (max) => computeChartNiceMax(max, "sales");
+/** Default y-axis top: a "nice" number ≥ max that keeps fractional steps (ratios, currency). */
+export function niceScale(max) {
+  return computeChartNiceMax(max, "sales");
+}
 
 /** SVG geometry for a single-series line chart. */
-export function buildChartGeometry(points, { formatAxis, niceMax = defaultNiceMax, width = 640, height = 220 } = {}) {
+export function buildChartGeometry(points, { formatAxis, niceMax = niceScale, width = 640, height = 220 } = {}) {
   const pad = { top: 12, right: 12, bottom: 28, left: 44 };
   const values = points.map((p) => Number(p.value) || 0);
   const top = niceMax(Math.max(...values, 0) || 1);
