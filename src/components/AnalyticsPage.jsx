@@ -12,13 +12,20 @@ import OverviewSection from "./analytics/OverviewSection.jsx";
 import AcquisitionSection from "./analytics/AcquisitionSection.jsx";
 import SalesSection from "./analytics/SalesSection.jsx";
 import SubscriptionsSection from "./analytics/SubscriptionsSection.jsx";
+import RetentionSection from "./analytics/RetentionSection.jsx";
+import CohortsSection from "./analytics/CohortsSection.jsx";
 
 const SECTION_COMPONENTS = {
   overview: OverviewSection,
   sources: AcquisitionSection,
   sales: SalesSection,
   subscriptions: SubscriptionsSection,
+  retention: RetentionSection,
+  cohorts: CohortsSection,
 };
+
+/** Sections that pick a cohort end date instead of a range. */
+const NO_RANGE_PICKER = new Set(["metrics", "retention", "cohorts"]);
 
 export { normalizeAnalyticsSection };
 
@@ -143,7 +150,7 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
 
           <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
             <FilterBar value={activeFilters} options={filterOptions.data ?? {}} supported={supportedDims} onChange={setFilters} />
-            {section !== "metrics" && <RangePicker value={range} onChange={setRange} />}
+            {!NO_RANGE_PICKER.has(section) && <RangePicker value={range} onChange={setRange} />}
           </div>
           <h2 className="text-[28px] font-bold text-dark-text m-0 mb-5 tracking-tight">{label}</h2>
 
