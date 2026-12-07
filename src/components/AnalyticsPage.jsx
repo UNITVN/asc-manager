@@ -17,6 +17,8 @@ import SalesSection from "./analytics/SalesSection.jsx";
 import SubscriptionsSection from "./analytics/SubscriptionsSection.jsx";
 import RetentionSection from "./analytics/RetentionSection.jsx";
 import CohortsSection from "./analytics/CohortsSection.jsx";
+import OffersSection from "./analytics/OffersSection.jsx";
+import MetricsExplorer from "./analytics/MetricsExplorer.jsx";
 
 const SECTION_COMPONENTS = {
   overview: OverviewSection,
@@ -28,10 +30,12 @@ const SECTION_COMPONENTS = {
   subscriptions: SubscriptionsSection,
   retention: RetentionSection,
   cohorts: CohortsSection,
+  offers: OffersSection,
+  metrics: MetricsExplorer,
 };
 
 /** Sections that pick a cohort end date instead of a range. */
-const NO_RANGE_PICKER = new Set(["metrics", "retention", "cohorts"]);
+const NO_RANGE_PICKER = new Set(["retention", "cohorts"]);
 
 export { normalizeAnalyticsSection };
 

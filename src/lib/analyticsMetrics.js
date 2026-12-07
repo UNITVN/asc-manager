@@ -45,16 +45,6 @@ const ACTIVE_PLANS = m("activePlans", "Active Plans", "count", "Active subscript
 /** Tiles per analytics section, in display order. */
 export const SECTION_METRICS = {
   overview: [IMPRESSIONS, PAGE_VIEWS, CONVERSION, TOTAL_DOWNLOADS, PROCEEDS_USD, SESSIONS, CRASHES, ACTIVE_PLANS],
-  acquisition: [
-    IMPRESSIONS,
-    m("uniqueImpressions", "Unique Impressions", "count", "Unique devices the app's icon was shown to."),
-    PAGE_VIEWS,
-    CONVERSION,
-    TOTAL_DOWNLOADS,
-    m("firstTime", "First-Time Downloads", "count", "First downloads of the app on a device."),
-    m("redownloads", "Redownloads", "count", "Downloads by people who already had the app."),
-    m("updates", "Updates", "count", "Updates to a newer version."),
-  ],
   sources: [
     IMPRESSIONS,
     PAGE_VIEWS,
@@ -64,6 +54,11 @@ export const SECTION_METRICS = {
     m("redownloads", "Redownloads", "count", "Downloads by people who already had the app."),
   ],
   "product-pages": [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
+  offers: [
+    m("offerStarts", "Offer Starts", "count", "Introductory, promotional, offer code and win-back offers started."),
+    m("conversions", "Conversions to Paid", "count", "Offers that converted to a paid subscription."),
+    m("conversionRate", "Conversion Rate", "percent", "Conversions to paid ÷ offer starts."),
+  ],
   "in-app-events": [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
   campaigns: [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
   sales: [
@@ -73,13 +68,6 @@ export const SECTION_METRICS = {
     m("downloads", "Downloads", "count", "First-time downloads (Sales & Trends)."),
     m("redownloads", "Redownloads", "count", "Redownloads (Sales & Trends)."),
     m("updates", "Updates", "count", "Updates (Sales & Trends)."),
-  ],
-  usage: [
-    SESSIONS,
-    m("activeDevices", "Active Devices", "count", "Average daily devices with at least one session."),
-    m("installs", "Installations", "count", "Times the app was installed."),
-    m("deletions", "Deletions", "count", "Times the app was deleted.", { invertDelta: true }),
-    CRASHES,
   ],
   subscriptions: [
     ACTIVE_PLANS,

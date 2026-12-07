@@ -48,7 +48,9 @@ export default function BreakdownTable({ title, rows, columns, limit = 10, terri
             <tr key={row.key} className="border-b border-dark-border last:border-b-0">
               <td className="px-4 py-2.5 text-dark-text">{territory ? territoryName(row.key) : row.key}</td>
               {columns.map((c) => (
-                <td key={c.key} className="px-4 py-2.5 text-right text-dark-text">{formatMetric(row[c.key], c.format)}</td>
+                <td key={c.key} className="px-4 py-2.5 text-right text-dark-text">
+                  {c.format === "text" ? row[c.key] || "—" : formatMetric(row[c.key], c.format)}
+                </td>
               ))}
             </tr>
           ))}

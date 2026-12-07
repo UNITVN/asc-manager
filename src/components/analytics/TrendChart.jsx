@@ -3,8 +3,14 @@ import { buildChartGeometry, niceScale } from "../../lib/chartGeometry.js";
 import { formatMetric } from "../../lib/analyticsMetrics.js";
 import { formatShortDate } from "../../lib/salesMetrics.js";
 
-/** Line chart of `series`; `comparisonSeries` (previous period, same length) is drawn dashed. */
-export default function TrendChart({ series, format, label, comparisonSeries }) {
+/** Line colors in series order: the primary series first, then `extraSeries`. */
+export const SERIES_COLORS = ["#007aff", "#34c759", "#ff9f0a", "#af52de", "#ff375f", "#64d2ff"];
+
+/**
+ * Line chart of `series`; `comparisonSeries` (previous period, same length) is drawn dashed.
+ * `extraSeries` ([{ label, points }]) adds solid lines and a legend (`seriesLabel` names the first).
+ */
+export default function TrendChart({ series, format, label, comparisonSeries, extraSeries = [], seriesLabel }) {
   const [hovered, setHovered] = useState(null);
 
   if (!series?.length) {
@@ -12,7 +18,10 @@ export default function TrendChart({ series, format, label, comparisonSeries }) 
   }
 
   // One y-scale for both lines: the larger of the two series.
-  const maxValue = Math.max(...[...series, ...(comparisonSeries ?? [])].map((p) => Number(p.value) || 0), 0);
+  const maxValue = Math.max(
+    ...[...series, ...(comparisonSeries ?? []), ...extraSeries.flatMap((s) => s.points)].map((p) => Number(p.value) || 0),
+    0,
+  );
   const top = niceScale(maxValue || 1);
   const axis = (v) => (format === "percent" ? `${(v * 100).toFixed(1)}%` : formatMetric(v, format));
   const geometry = buildChartGeometry(series, { formatAxis: axis, niceMax: () => top });
@@ -22,6 +31,14 @@ export default function TrendChart({ series, format, label, comparisonSeries }) 
         { formatAxis: axis, niceMax: () => top },
       )
     : null;
+  const extras = extraSeries.map((s, i) => ({
+    label: s.label,
+    color: SERIES_COLORS[(i + 1) % SERIES_COLORS.length],
+    geometry: buildChartGeometry(
+      series.map((p, j) => ({ date: p.date, value: s.points[j]?.value ?? 0 })),
+      { formatAxis: axis, niceMax: () => top },
+    ),
+  }));
 
   return (
     <div className="relative px-1 py-2">
@@ -45,6 +62,9 @@ export default function TrendChart({ series, format, label, comparisonSeries }) 
         {comparison && (
           <polyline fill="none" stroke="#8e8e93" strokeWidth="1.5" strokeDasharray="5 4" points={comparison.line} />
         )}
+        {extras.map((e) => (
+          <polyline key={e.label} fill="none" stroke={e.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={e.geometry.line} />
+        ))}
         <polyline fill="none" stroke="#007aff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={geometry.line} />
         {geometry.points.map((point) => (
           <g key={point.date}>
@@ -66,6 +86,16 @@ export default function TrendChart({ series, format, label, comparisonSeries }) 
           </text>
         ))}
       </svg>
+      {extras.length > 0 && (
+        <ul aria-label="Legend" className="list-none m-0 mt-2 p-0 flex flex-wrap gap-x-4 gap-y-1">
+          {[{ label: seriesLabel ?? label, color: SERIES_COLORS[0] }, ...extras].map((e) => (
+            <li key={e.label} className="inline-flex items-center gap-1.5 text-[12px] text-dark-dim">
+              <span aria-hidden="true" className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: e.color }} />
+              {e.label}
+            </li>
+          ))}
+        </ul>
+      )}
       {hovered && (
         <div
           className="absolute z-10 pointer-events-none -translate-x-1/2 -translate-y-full"

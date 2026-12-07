@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import PurchaseMetrics from "../PurchaseMetrics.jsx";
+import { UNAVAILABLE_TEXT } from "./MetricTile.jsx";
 import { fetchAppPurchaseMetrics, fetchAppSales } from "../../api/index.js";
 import { previousRangeOf, SECTION_METRICS } from "../../lib/analyticsMetrics.js";
 import BreakdownTable from "./BreakdownTable.jsx";
@@ -6,9 +8,9 @@ import SectionBody from "./SectionBody.jsx";
 import useAsync from "./useAsync.js";
 
 /** Sales, proceeds (USD estimates) and IAP units for a range: one /sales and one /sales/metrics call. */
-async function loadPeriod(app, range) {
+async function loadPeriod(app, range, filters) {
   const [sales, purchases] = await Promise.all([
-    fetchAppSales(app.id, app.accountId, range),
+    fetchAppSales(app.id, app.accountId, { ...range, filters }),
     fetchAppPurchaseMetrics(app.id, app.accountId, { ...range, type: "all" }),
   ]);
   const units = new Map((purchases.daily ?? []).map((d) => [d.date, d.units]));
@@ -39,13 +41,13 @@ const TERRITORY_COLUMNS = [
   { key: "redownloads", label: "Redownloads", format: "count" },
 ];
 
-export default function SalesSection({ app, range, onNotConfigured }) {
+export default function SalesSection({ app, range, filters = {}, onNotConfigured }) {
   const { data, error, loading } = useAsync(async () => {
-    const current = await loadPeriod(app, range);
+    const current = await loadPeriod(app, range, filters);
     const prev = previousRangeOf(current.sales.range);
-    const previous = prev ? await loadPeriod(app, prev) : null;
+    const previous = prev && current.sales.totals ? await loadPeriod(app, prev, filters) : null;
     return { current, previous };
-  }, [app.id, app.accountId, range]);
+  }, [app.id, app.accountId, range, filters]);
 
   const vendorMissing = error?.status === 409 || error?.code === "VENDOR_NUMBER_NOT_CONFIGURED";
   useEffect(() => {
@@ -58,6 +60,21 @@ export default function SalesSection({ app, range, onNotConfigured }) {
 
   const { current, previous } = data;
   const missing = current.sales.freshness?.missingDates ?? [];
+  const purchases = (
+    <div className="space-y-3 pt-2">
+      <h3 className="text-[17px] font-semibold text-dark-text m-0">Purchases</h3>
+      <PurchaseMetrics app={app} onNotConfigured={onNotConfigured} />
+    </div>
+  );
+  if (!current.sales.totals) {
+    const reason = Object.values(current.sales.unavailable ?? {})[0];
+    return (
+      <div className="space-y-4">
+        <p className="text-[13px] text-dark-dim m-0 py-8 text-center">{UNAVAILABLE_TEXT[reason] ?? UNAVAILABLE_TEXT.error}</p>
+        {purchases}
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <SectionBody
@@ -80,6 +97,7 @@ export default function SalesSection({ app, range, onNotConfigured }) {
           : ""}
         {missing.length ? ` ${missing.length} day(s) unavailable in this range.` : ""}
       </p>
+      {purchases}
     </div>
   );
 }

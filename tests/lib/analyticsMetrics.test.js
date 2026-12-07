@@ -54,7 +54,7 @@ describe("SECTION_METRICS", () => {
     }
   });
   it("uses App Store Connect labels", () => {
-    expect(SECTION_METRICS.acquisition.find((m) => m.key === "conversionRate")).toMatchObject({
+    expect(SECTION_METRICS.sources.find((m) => m.key === "conversionRate")).toMatchObject({
       label: "Conversion Rate",
       format: "percent",
     });

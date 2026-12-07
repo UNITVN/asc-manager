@@ -4,6 +4,7 @@ import { SECTION_METRICS } from "../../lib/analyticsMetrics.js";
 import AnalyticsSetupBanner from "./AnalyticsSetupBanner.jsx";
 import BreakdownTable from "./BreakdownTable.jsx";
 import SectionBody from "./SectionBody.jsx";
+import { UNAVAILABLE_TEXT } from "./MetricTile.jsx";
 import useAsync from "./useAsync.js";
 
 function Loading() {
@@ -46,7 +47,12 @@ export default function ReportSection({ section, app, range, filters = {}, canEd
     return <AnalyticsSetupBanner state={data.state} canEnable={canEdit} onEnable={handleEnable} enabling={enabling} />;
   }
   if (!data?.totals) {
-    return <p className="text-[13px] text-dark-dim m-0 py-8 text-center">No data for this period.</p>;
+    const reason = Object.values(data?.unavailable ?? {})[0];
+    return (
+      <p className="text-[13px] text-dark-dim m-0 py-8 text-center">
+        {reason ? UNAVAILABLE_TEXT[reason] ?? UNAVAILABLE_TEXT.error : "No data for this period."}
+      </p>
+    );
   }
 
   return (

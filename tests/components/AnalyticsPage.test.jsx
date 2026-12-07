@@ -156,7 +156,7 @@ describe("final review", () => {
       territories: [],
       freshness: { missingDates: [] },
     });
-    fetchAppPurchaseMetrics.mockResolvedValue({ totals: { units: 1 }, daily: [] });
+    fetchAppPurchaseMetrics.mockResolvedValue({ totals: { units: 1 }, daily: [], products: [] });
     render(<Harness initial="sales" />);
     expect(await screen.findByRole("button", { name: /^Downloads/ })).toHaveTextContent("42");
     expect(screen.getByRole("button", { name: /^Updates/ })).toHaveTextContent("9");
