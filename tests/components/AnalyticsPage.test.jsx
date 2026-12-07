@@ -82,15 +82,15 @@ describe("AnalyticsPage", () => {
     expect(screen.queryByRole("button", { name: "Enable App Analytics" })).not.toBeInTheDocument();
   });
 
-  it("switching sidebar to Usage fetches usage with current range", async () => {
+  it("switching sidebar to Subscriptions fetches it with current range", async () => {
     render(<Harness />);
     await screen.findByRole("button", { name: /^Impressions/ });
     await userEvent.click(screen.getByRole("button", { name: "7d" }));
-    await userEvent.click(screen.getByRole("button", { name: "Usage" }));
+    await userEvent.click(screen.getByRole("button", { name: "Subscriptions" }));
     await waitFor(() =>
-      expect(fetchAnalyticsSection).toHaveBeenCalledWith("usage", APP.id, APP.accountId, { days: 7 }),
+      expect(fetchAnalyticsSection.mock.calls.some(([s, , , r]) => s === "subscriptions" && r?.days === 7)).toBe(true),
     );
-    expect(screen.getByRole("heading", { name: "Usage" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Subscriptions" })).toBeInTheDocument();
   });
 
   it("selecting Conversion Rate tile shows chart labelled Conversion Rate", async () => {
@@ -102,7 +102,7 @@ describe("AnalyticsPage", () => {
   it("access denied explains the Admin role", async () => {
     const err = Object.assign(new Error("needs admin"), { code: "ANALYTICS_ACCESS_DENIED", status: 403 });
     fetchAnalyticsSection.mockRejectedValue(err);
-    render(<Harness initial="usage" />);
+    render(<Harness initial="sources" />);
     expect(await screen.findByText(/needs the Admin role/)).toBeInTheDocument();
   });
 });

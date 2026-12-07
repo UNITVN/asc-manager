@@ -1,28 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { setVendorNumber } from "../api/index.js";
 import AppIcon from "./AppIcon.jsx";
-import AnalyticsSidebar, { ANALYTICS_SECTIONS } from "./AnalyticsSidebar.jsx";
+import AnalyticsSidebar from "./AnalyticsSidebar.jsx";
+import { ANALYTICS_SECTIONS, normalizeAnalyticsSection } from "../lib/analyticsNav.js";
 import PurchaseMetrics from "./PurchaseMetrics.jsx";
 import RangePicker from "./analytics/RangePicker.jsx";
 import OverviewSection from "./analytics/OverviewSection.jsx";
 import AcquisitionSection from "./analytics/AcquisitionSection.jsx";
 import SalesSection from "./analytics/SalesSection.jsx";
-import UsageSection from "./analytics/UsageSection.jsx";
 import SubscriptionsSection from "./analytics/SubscriptionsSection.jsx";
 
 const SECTION_COMPONENTS = {
   overview: OverviewSection,
-  acquisition: AcquisitionSection,
+  sources: AcquisitionSection,
   sales: SalesSection,
-  usage: UsageSection,
   subscriptions: SubscriptionsSection,
 };
 
-/** Section ids this page understands; anything else falls back to Overview. */
-export function normalizeAnalyticsSection(section) {
-  if (section === "downloads") return "sales"; // the old Downloads tab now lives in Sales
-  return ANALYTICS_SECTIONS.some((s) => s.id === section) ? section : "overview";
-}
+export { normalizeAnalyticsSection };
 
 function VendorForm({ accountId, isAdmin, onSaved }) {
   const [vendorInput, setVendorInput] = useState("");
@@ -129,7 +124,7 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
             <VendorForm accountId={app.accountId} isAdmin={isAdmin} onSaved={handleVendorSaved} />
           ) : section === "metrics" ? (
             <PurchaseMetrics key={reloadKey} app={app} onNotConfigured={markNotConfigured} />
-          ) : (
+          ) : Section ? (
             <Section
               key={`${section}-${reloadKey}`}
               app={app}
@@ -138,7 +133,7 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
               onNotConfigured={markNotConfigured}
               onNavigate={(id) => onSectionChange?.(id)}
             />
-          )}
+          ) : null}
         </div>
       </div>
     </div>

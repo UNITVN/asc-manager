@@ -1,11 +1,6 @@
-export const ANALYTICS_SECTIONS = [
-  { id: "overview", label: "Overview" },
-  { id: "acquisition", label: "Acquisition" },
-  { id: "sales", label: "Sales" },
-  { id: "usage", label: "Usage" },
-  { id: "subscriptions", label: "Subscriptions" },
-  { id: "metrics", label: "Metrics" },
-];
+import { ANALYTICS_SECTIONS } from "../lib/analyticsNav.js";
+
+export { ANALYTICS_SECTIONS };
 
 const ITEMS = ANALYTICS_SECTIONS;
 
