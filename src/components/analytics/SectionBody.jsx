@@ -4,11 +4,12 @@ import TrendChart from "./TrendChart.jsx";
 import { toSeries } from "../../lib/analyticsMetrics.js";
 
 /** Tiles + chart of the selected tile. `tiles` (overview shape) or totals/previousTotals/daily. */
-export default function SectionBody({ metrics, totals, previousTotals, daily, tiles, chartNote, children }) {
+export default function SectionBody({ metrics, totals, previousTotals, daily, tiles, unavailable, chartNote, children }) {
   const [selected, setSelected] = useState(metrics[0].key);
   const metric = metrics.find((m) => m.key === selected) ?? metrics[0];
   const series = tiles ? tiles[metric.key]?.daily ?? [] : toSeries(daily, metric.key);
-  const hasSeries = tiles ? series.length > 0 : daily?.length > 0 && metric.key in (daily[0] ?? {});
+  const hasSeries =
+    !unavailable?.[metric.key] && (tiles ? series.length > 0 : daily?.length > 0 && metric.key in (daily[0] ?? {}));
 
   return (
     <div className="space-y-4">
@@ -18,6 +19,7 @@ export default function SectionBody({ metrics, totals, previousTotals, daily, ti
         previousTotals={previousTotals}
         daily={daily}
         tiles={tiles}
+        unavailable={unavailable}
         selectedKey={metric.key}
         onSelect={setSelected}
       />

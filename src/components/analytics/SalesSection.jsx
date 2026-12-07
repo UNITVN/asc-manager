@@ -18,12 +18,18 @@ async function loadPeriod(app, range) {
       sales: sales.totals?.salesUsdDisplay ?? 0,
       proceeds: sales.totals?.proceedsUsdDisplay ?? 0,
       inAppPurchases: purchases.totals?.units ?? 0,
+      downloads: sales.totals?.downloads ?? 0,
+      redownloads: sales.totals?.redownloads ?? 0,
+      updates: sales.totals?.updates ?? 0,
     },
     daily: (sales.daily ?? []).map((d) => ({
       date: d.date,
       sales: d.salesUsdDisplay ?? 0,
       proceeds: d.proceedsUsdDisplay ?? 0,
       inAppPurchases: units.get(d.date) ?? 0,
+      downloads: d.downloads ?? 0,
+      redownloads: d.redownloads ?? 0,
+      updates: d.updates ?? 0,
     })),
   };
 }

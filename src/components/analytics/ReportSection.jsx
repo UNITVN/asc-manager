@@ -56,6 +56,7 @@ export default function ReportSection({ section, app, range, canEdit, onNotConfi
         totals={data.totals}
         previousTotals={data.previousTotals}
         daily={data.daily}
+        unavailable={data.unavailable}
         chartNote={typeof chartNote === "function" ? chartNote(data) : chartNote}
       />
       <div className="grid gap-4 lg:grid-cols-2">

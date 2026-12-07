@@ -19,3 +19,10 @@ describe("analytics routes", () => {
     expect(getRouteFromPath()).toMatchObject({ subPage: "analytics", section: "overview" });
   });
 });
+
+describe("final review", () => {
+  it("I7: old /analytics/downloads links open Sales", () => {
+    window.history.pushState({}, "", "/app/6822178568/analytics/downloads");
+    expect(getRouteFromPath()).toMatchObject({ subPage: "analytics", section: "sales" });
+  });
+});

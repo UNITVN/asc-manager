@@ -59,6 +59,9 @@ export const SECTION_METRICS = {
     m("sales", "Sales", "usd", "Customer price paid, estimated in USD."),
     m("proceeds", "Proceeds", "usd", "Developer proceeds, estimated in USD."),
     m("inAppPurchases", "In-App Purchases", "count", "In-app purchase and subscription purchase units."),
+    m("downloads", "Downloads", "count", "First-time downloads (Sales & Trends)."),
+    m("redownloads", "Redownloads", "count", "Redownloads (Sales & Trends)."),
+    m("updates", "Updates", "count", "Updates (Sales & Trends)."),
   ],
   usage: [
     SESSIONS,

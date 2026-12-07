@@ -83,3 +83,13 @@ describe("AnalyticsSetupBanner", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("final review", () => {
+  it("I5: stopped requests offer Re-enable", async () => {
+    const onEnable = vi.fn();
+    render(<AnalyticsSetupBanner state="stopped" canEnable onEnable={onEnable} />);
+    expect(screen.getByText(/stopped/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Re-enable App Analytics" }));
+    expect(onEnable).toHaveBeenCalled();
+  });
+});

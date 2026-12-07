@@ -106,3 +106,36 @@ describe("AnalyticsPage", () => {
     expect(await screen.findByText(/needs the Admin role/)).toBeInTheDocument();
   });
 });
+
+describe("final review", () => {
+  it("I3: a pending report kind shows preparing on its tiles, not zero", async () => {
+    fetchAnalyticsSection.mockResolvedValue({
+      state: "ready",
+      range: { from: "2026-12-05", to: "2026-12-06", days: 2 },
+      totals: { impressions: 70, totalDownloads: null, conversionRate: null },
+      previousTotals: { impressions: 60, totalDownloads: null, conversionRate: null },
+      daily: [{ date: "2026-12-06", impressions: 70, totalDownloads: null, conversionRate: null }],
+      breakdowns: {},
+      unavailable: { totalDownloads: "analytics_pending", conversionRate: "analytics_pending" },
+    });
+    render(<Harness initial="acquisition" />);
+    const tile = await screen.findByRole("button", { name: /^Total Downloads/ });
+    expect(tile).toHaveTextContent(/preparing reports/i);
+    expect(screen.getByRole("button", { name: /^Impressions/ })).toHaveTextContent("70");
+  });
+
+  it("I7: Sales shows Sales & Trends downloads", async () => {
+    const { fetchAppSales, fetchAppPurchaseMetrics } = await import("../../src/api/index.js");
+    fetchAppSales.mockResolvedValue({
+      range: { from: "2026-12-05", to: "2026-12-06", days: 2 },
+      totals: { salesUsdDisplay: 10, proceedsUsdDisplay: 7, downloads: 42, redownloads: 3, updates: 9 },
+      daily: [{ date: "2026-12-06", salesUsdDisplay: 10, proceedsUsdDisplay: 7, downloads: 42, redownloads: 3, updates: 9 }],
+      territories: [],
+      freshness: { missingDates: [] },
+    });
+    fetchAppPurchaseMetrics.mockResolvedValue({ totals: { units: 1 }, daily: [] });
+    render(<Harness initial="sales" />);
+    expect(await screen.findByRole("button", { name: /^Downloads/ })).toHaveTextContent("42");
+    expect(screen.getByRole("button", { name: /^Updates/ })).toHaveTextContent("9");
+  });
+});

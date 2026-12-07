@@ -22,6 +22,25 @@ export default function AnalyticsSetupBanner({ state, canEnable = false, onEnabl
         )}
       </div>
     );
+  } else if (state === "stopped") {
+    body = (
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-[13px] text-dark-dim m-0">
+          Apple stopped daily App Analytics reports for this app after a period without downloads.
+          {!canEnable && " Ask an editor or admin to re-enable them."}
+        </p>
+        {canEnable && (
+          <button
+            type="button"
+            onClick={onEnable}
+            disabled={enabling}
+            className="px-4 py-2 rounded-lg text-[12px] font-semibold bg-accent text-white border-none cursor-pointer font-sans disabled:opacity-40"
+          >
+            {enabling ? "Enabling…" : "Re-enable App Analytics"}
+          </button>
+        )}
+      </div>
+    );
   } else if (state === "pending") {
     body = <p className="text-[13px] text-dark-dim m-0">Apple is preparing reports (usually 1–2 days). Check back later.</p>;
   } else if (error) {

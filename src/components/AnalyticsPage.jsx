@@ -20,6 +20,7 @@ const SECTION_COMPONENTS = {
 
 /** Section ids this page understands; anything else falls back to Overview. */
 export function normalizeAnalyticsSection(section) {
+  if (section === "downloads") return "sales"; // the old Downloads tab now lives in Sales
   return ANALYTICS_SECTIONS.some((s) => s.id === section) ? section : "overview";
 }
 

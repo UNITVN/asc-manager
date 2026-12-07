@@ -2,7 +2,8 @@ import MetricTile from "./MetricTile.jsx";
 import { toSeries } from "../../lib/analyticsMetrics.js";
 
 /** Tiles for one section. `tiles` (overview) overrides totals/previousTotals/daily per key. */
-export default function MetricTileGrid({ metrics, totals, previousTotals, daily, tiles, selectedKey, onSelect }) {
+/** `unavailable` maps a metric key to a reason (e.g. its report is still being prepared). */
+export default function MetricTileGrid({ metrics, totals, previousTotals, daily, tiles, unavailable, selectedKey, onSelect }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       {metrics.map((metric) => {
@@ -17,7 +18,7 @@ export default function MetricTileGrid({ metrics, totals, previousTotals, daily,
             value={tile ? tile.value : totals?.[metric.key]}
             previous={tile ? tile.previous : previousTotals?.[metric.key]}
             sparkline={tile ? tile.daily : toSeries(daily, metric.key)}
-            unavailableReason={tile?.unavailableReason}
+            unavailableReason={tile?.unavailableReason ?? unavailable?.[metric.key]}
             selected={selectedKey === metric.key}
             onSelect={() => onSelect?.(metric.key)}
           />
