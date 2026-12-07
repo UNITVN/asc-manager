@@ -6,6 +6,8 @@ export const UNAVAILABLE_TEXT = {
   vendor_not_configured: "Vendor number not configured.",
   no_data: "No data for this period.",
   error: "Couldn't load this metric.",
+  filter_unsupported: "Not available for this filter.",
+  not_in_report: "Not in Apple's report.",
 };
 
 function deltaClass(change, invertDelta) {

@@ -29,7 +29,24 @@ export function enableAnalytics(appId, accountId) {
   return request(`/api/apps/${appId}/analytics/enable?${new URLSearchParams({ accountId })}`, { method: "POST" });
 }
 
-/** section: "overview" | "acquisition" | "usage" | "subscriptions" */
-export function fetchAnalyticsSection(section, appId, accountId, range) {
+/**
+ * GET /api/apps/:appId/analytics/:path. `filters` ({ dim: [values] }) is sent as JSON when any dim
+ * has values; `end`, `metric` and `groupBy` pass through when set.
+ */
+export function fetchAnalytics(path, appId, accountId, { range, filters, end, metric, groupBy } = {}) {
+  const params = rangeParams(accountId, range);
+  const active = Object.fromEntries(Object.entries(filters ?? {}).filter(([, values]) => values?.length));
+  if (Object.keys(active).length) params.set("filters", JSON.stringify(active));
+  if (end) params.set("end", end);
+  if (metric) params.set("metric", metric);
+  if (groupBy) params.set("groupBy", groupBy);
+  return request(`/api/apps/${appId}/analytics/${path}?${params}`);
+}
+
+/** A range-based section; `filters` is optional. */
+export function fetchAnalyticsSection(section, appId, accountId, range, filters) {
+  if (filters && Object.values(filters).some((v) => v?.length)) {
+    return fetchAnalytics(section, appId, accountId, { range, filters });
+  }
   return request(`/api/apps/${appId}/analytics/${section}?${rangeParams(accountId, range)}`);
 }

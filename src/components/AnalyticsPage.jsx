@@ -1,28 +1,42 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchAnalytics, fetchAnalyticsStatus } from "../api/analytics.js";
 import { setVendorNumber } from "../api/index.js";
 import AppIcon from "./AppIcon.jsx";
-import AnalyticsSidebar, { ANALYTICS_SECTIONS } from "./AnalyticsSidebar.jsx";
-import PurchaseMetrics from "./PurchaseMetrics.jsx";
+import AnalyticsSidebar from "./AnalyticsSidebar.jsx";
+import { ANALYTICS_SECTIONS, normalizeAnalyticsSection, sectionFilterDims } from "../lib/analyticsNav.js";
+import FilterBar from "./analytics/FilterBar.jsx";
+import useAsync from "./analytics/useAsync.js";
 import RangePicker from "./analytics/RangePicker.jsx";
 import OverviewSection from "./analytics/OverviewSection.jsx";
-import AcquisitionSection from "./analytics/AcquisitionSection.jsx";
+import SourcesSection from "./analytics/SourcesSection.jsx";
+import ProductPagesSection from "./analytics/ProductPagesSection.jsx";
+import InAppEventsSection from "./analytics/InAppEventsSection.jsx";
+import CampaignsSection from "./analytics/CampaignsSection.jsx";
 import SalesSection from "./analytics/SalesSection.jsx";
-import UsageSection from "./analytics/UsageSection.jsx";
 import SubscriptionsSection from "./analytics/SubscriptionsSection.jsx";
+import RetentionSection from "./analytics/RetentionSection.jsx";
+import CohortsSection from "./analytics/CohortsSection.jsx";
+import OffersSection from "./analytics/OffersSection.jsx";
+import MetricsExplorer from "./analytics/MetricsExplorer.jsx";
 
 const SECTION_COMPONENTS = {
   overview: OverviewSection,
-  acquisition: AcquisitionSection,
+  sources: SourcesSection,
+  "product-pages": ProductPagesSection,
+  "in-app-events": InAppEventsSection,
+  campaigns: CampaignsSection,
   sales: SalesSection,
-  usage: UsageSection,
   subscriptions: SubscriptionsSection,
+  retention: RetentionSection,
+  cohorts: CohortsSection,
+  offers: OffersSection,
+  metrics: MetricsExplorer,
 };
 
-/** Section ids this page understands; anything else falls back to Overview. */
-export function normalizeAnalyticsSection(section) {
-  if (section === "downloads") return "sales"; // the old Downloads tab now lives in Sales
-  return ANALYTICS_SECTIONS.some((s) => s.id === section) ? section : "overview";
-}
+/** Sections that pick a cohort end date instead of a range. */
+const NO_RANGE_PICKER = new Set(["retention", "cohorts"]);
+
+export { normalizeAnalyticsSection };
 
 function VendorForm({ accountId, isAdmin, onSaved }) {
   const [vendorInput, setVendorInput] = useState("");
@@ -78,6 +92,24 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
   const [range, setRange] = useState({ days: 30 });
   const [notConfigured, setNotConfigured] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [filters, setFilters] = useState({});
+  const supportedDims = useMemo(() => sectionFilterDims(section), [section]);
+
+  // Only dims this section's reports carry are kept (and sent).
+  const activeFilters = useMemo(
+    () => Object.fromEntries(Object.entries(filters).filter(([dim, values]) => values?.length && supportedDims.includes(dim))),
+    [filters, supportedDims],
+  );
+  useEffect(() => setFilters((f) => (Object.keys(f).every((d) => supportedDims.includes(d)) ? f : activeFilters)), [supportedDims]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const status = useAsync(
+    () => Promise.resolve().then(() => fetchAnalyticsStatus(app.id, app.accountId)).catch(() => null),
+    [app.id, app.accountId],
+  );
+  const filterOptions = useAsync(
+    () => Promise.resolve().then(() => fetchAnalytics("filters", app.id, app.accountId, { range })).catch(() => ({})),
+    [app.id, app.accountId, range],
+  );
 
   useEffect(() => setNotConfigured(false), [section, app.id]);
 
@@ -107,7 +139,12 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
       </div>
 
       <div className={`flex-1 flex ${isMobile ? "flex-col px-3 pt-4 pb-10" : "px-7 pt-5 pb-16"}`}>
-        <AnalyticsSidebar active={section} onSelect={(id) => onSectionChange?.(id)} isMobile={isMobile} />
+        <AnalyticsSidebar
+          active={section}
+          features={status.data?.features}
+          onSelect={(id) => onSectionChange?.(id)}
+          isMobile={isMobile}
+        />
 
         <div className={`flex-1 min-w-0 ${isMobile ? "" : "pl-8"}`}>
           {!isMobile && (
@@ -120,25 +157,25 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
             </div>
           )}
 
-          <div className="flex items-start justify-between gap-3 mb-5 flex-wrap">
-            <h2 className="text-[28px] font-bold text-dark-text m-0 tracking-tight">{label}</h2>
-            {section !== "metrics" && <RangePicker value={range} onChange={setRange} />}
+          <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+            <FilterBar value={activeFilters} options={filterOptions.data ?? {}} supported={supportedDims} onChange={setFilters} />
+            {!NO_RANGE_PICKER.has(section) && <RangePicker value={range} onChange={setRange} />}
           </div>
+          <h2 className="text-[28px] font-bold text-dark-text m-0 mb-5 tracking-tight">{label}</h2>
 
           {notConfigured ? (
             <VendorForm accountId={app.accountId} isAdmin={isAdmin} onSaved={handleVendorSaved} />
-          ) : section === "metrics" ? (
-            <PurchaseMetrics key={reloadKey} app={app} onNotConfigured={markNotConfigured} />
-          ) : (
+          ) : Section ? (
             <Section
               key={`${section}-${reloadKey}`}
               app={app}
               range={range}
+              filters={activeFilters}
               canEdit={canEdit}
               onNotConfigured={markNotConfigured}
               onNavigate={(id) => onSectionChange?.(id)}
             />
-          )}
+          ) : null}
         </div>
       </div>
     </div>

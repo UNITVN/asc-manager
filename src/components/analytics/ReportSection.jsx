@@ -4,6 +4,7 @@ import { SECTION_METRICS } from "../../lib/analyticsMetrics.js";
 import AnalyticsSetupBanner from "./AnalyticsSetupBanner.jsx";
 import BreakdownTable from "./BreakdownTable.jsx";
 import SectionBody from "./SectionBody.jsx";
+import { UNAVAILABLE_TEXT } from "./MetricTile.jsx";
 import useAsync from "./useAsync.js";
 
 function Loading() {
@@ -13,10 +14,10 @@ function Loading() {
 /**
  * A server-computed section (acquisition, usage, subscriptions). `tables`: [{ title, rows(data), columns, territory? }].
  */
-export default function ReportSection({ section, app, range, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
+export default function ReportSection({ section, app, range, filters = {}, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
   const { data, error, loading, reload } = useAsync(
-    () => fetchAnalyticsSection(section, app.id, app.accountId, range),
-    [section, app.id, app.accountId, range],
+    () => fetchAnalyticsSection(section, app.id, app.accountId, range, filters),
+    [section, app.id, app.accountId, range, filters],
   );
   const [enabling, setEnabling] = useState(false);
   const [enableError, setEnableError] = useState(null);
@@ -46,7 +47,12 @@ export default function ReportSection({ section, app, range, canEdit, onNotConfi
     return <AnalyticsSetupBanner state={data.state} canEnable={canEdit} onEnable={handleEnable} enabling={enabling} />;
   }
   if (!data?.totals) {
-    return <p className="text-[13px] text-dark-dim m-0 py-8 text-center">No data for this period.</p>;
+    const reason = Object.values(data?.unavailable ?? {})[0];
+    return (
+      <p className="text-[13px] text-dark-dim m-0 py-8 text-center">
+        {reason ? UNAVAILABLE_TEXT[reason] ?? UNAVAILABLE_TEXT.error : "No data for this period."}
+      </p>
+    );
   }
 
   return (
@@ -61,7 +67,15 @@ export default function ReportSection({ section, app, range, canEdit, onNotConfi
       />
       <div className="grid gap-4 lg:grid-cols-2">
         {tables.map((t) => (
-          <BreakdownTable key={t.title} title={t.title} rows={t.rows(data)} columns={t.columns} territory={t.territory} />
+          <BreakdownTable
+            key={t.title}
+            title={t.title}
+            rows={t.rows(data)}
+            columns={t.columns}
+            territory={t.territory}
+            sortKey={t.sortKey}
+            emptyText={t.emptyText}
+          />
         ))}
       </div>
       {footer?.(data)}

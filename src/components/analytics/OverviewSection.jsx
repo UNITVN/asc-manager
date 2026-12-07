@@ -7,21 +7,21 @@ import useAsync from "./useAsync.js";
 
 /** Section that owns each overview tile, for "View in …" links. */
 const OWNER = {
-  impressions: "acquisition",
-  pageViews: "acquisition",
-  conversionRate: "acquisition",
-  totalDownloads: "acquisition",
+  impressions: "sources",
+  pageViews: "sources",
+  conversionRate: "sources",
+  totalDownloads: "sources",
   proceedsUsd: "sales",
-  sessions: "usage",
-  crashes: "usage",
+  sessions: "metrics",
+  crashes: "metrics",
   activePlans: "subscriptions",
 };
-const SECTION_TITLE = { acquisition: "Acquisition", sales: "Sales", usage: "Usage", subscriptions: "Subscriptions" };
+const SECTION_TITLE = { sources: "Sources", sales: "Sales", metrics: "Metrics", subscriptions: "Subscriptions" };
 
-export default function OverviewSection({ app, range, canEdit, onNavigate }) {
+export default function OverviewSection({ app, range, filters = {}, canEdit, onNavigate }) {
   const overview = useAsync(
-    () => fetchAnalyticsSection("overview", app.id, app.accountId, range),
-    [app.id, app.accountId, range],
+    () => fetchAnalyticsSection("overview", app.id, app.accountId, range, filters),
+    [app.id, app.accountId, range, filters],
   );
   const status = useAsync(() => fetchAnalyticsStatus(app.id, app.accountId), [app.id, app.accountId]);
   const [enabling, setEnabling] = useState(false);
