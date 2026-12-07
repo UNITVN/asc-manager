@@ -1,8 +1,7 @@
 import { useState } from "react";
+import { buildChartGeometry } from "../lib/chartGeometry.js";
 import {
   computeChartNiceMax,
-  estimateChartLeftPad,
-  formatAxisDate,
   formatAxisMetricValue,
   formatMetricCell,
   formatShortDate,
@@ -10,47 +9,14 @@ import {
   totalMetricValue,
 } from "../lib/salesMetrics.js";
 
-function buildChartGeometry(daily, metric, currency) {
-  const width = 640;
-  const height = 220;
-  const pad = { top: 12, right: 12, bottom: 28, left: 44 };
-
-  const values = daily.map((day) => metricValue(day, metric, currency));
-  const max = Math.max(...values, 1);
-  const niceMax = computeChartNiceMax(max, metric);
-
-  const yTickValues = [0, 0.25, 0.5, 0.75, 1].map((t) => niceMax * t);
-  pad.left = estimateChartLeftPad(
-    yTickValues.map((value) => formatAxisMetricValue(value, metric, currency)),
+function buildSalesChart(daily, metric, currency) {
+  return buildChartGeometry(
+    daily.map((day) => ({ date: day.date, value: metricValue(day, metric, currency) })),
+    {
+      formatAxis: (value) => formatAxisMetricValue(value, metric, currency),
+      niceMax: (max) => computeChartNiceMax(max, metric),
+    },
   );
-
-  const plotW = width - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-
-  const points = daily.map((day, index) => {
-    const value = metricValue(day, metric, currency);
-    const x = pad.left + (daily.length > 1 ? (index / (daily.length - 1)) * plotW : plotW / 2);
-    const y = pad.top + plotH - (value / niceMax) * plotH;
-    return { x, y, value, date: day.date };
-  });
-
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => ({
-    y: pad.top + plotH - t * plotH,
-    value: niceMax * t,
-  }));
-
-  const xLabels = daily.length <= 1
-    ? points
-    : [0, Math.floor(daily.length / 3), Math.floor((daily.length * 2) / 3), daily.length - 1]
-        .filter((v, i, arr) => arr.indexOf(v) === i)
-        .map((index) => ({
-          x: pad.left + (index / (daily.length - 1)) * plotW,
-          label: formatAxisDate(daily[index].date),
-        }));
-
-  const line = points.map((p) => `${p.x},${p.y}`).join(" ");
-
-  return { width, height, pad, plotW, plotH, points, yTicks, xLabels, line, niceMax };
 }
 
 export default function SalesAnalytics({
@@ -71,7 +37,7 @@ export default function SalesAnalytics({
     );
   }
 
-  const chart = buildChartGeometry(daily, metric, currency);
+  const chart = buildSalesChart(daily, metric, currency);
   const tableRows = [...daily].reverse();
   const total = chartOnly ? null : totalMetricValue(totals, daily, metric, currency);
 

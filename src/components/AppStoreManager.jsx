@@ -10,7 +10,7 @@ import AppDetailPage from "./AppDetailPage.jsx";
 import VersionDetailPage from "./VersionDetailPage.jsx";
 import ProductsPage from "./ProductsPage.jsx";
 import XcodeCloudPage from "./XcodeCloudPage.jsx";
-import AnalyticsPage from "./AnalyticsPage.jsx";
+import AnalyticsPage, { normalizeAnalyticsSection } from "./AnalyticsPage.jsx";
 import ChangelogPage from "./ChangelogPage.jsx";
 import BuildDetailPage from "./BuildDetailPage.jsx";
 import WorkflowEditPage from "./WorkflowEditPage.jsx";
@@ -40,7 +40,7 @@ function buildGroups(apps, groupBy, accounts) {
   return groups;
 }
 
-function getRouteFromPath() {
+export function getRouteFromPath() {
   const path = window.location.pathname;
   const versionMatch = path.match(/^\/app\/([^/]+)\/version\/([^/]+)$/);
   if (versionMatch) return { appId: versionMatch[1], versionId: versionMatch[2], subPage: null };
@@ -52,8 +52,15 @@ function getRouteFromPath() {
   if (xcodeCloudBuildMatch) return { appId: xcodeCloudBuildMatch[1], versionId: null, subPage: "xcode-cloud-build", buildId: xcodeCloudBuildMatch[2] };
   const xcodeCloudMatch = path.match(/^\/app\/([^/]+)\/xcode-cloud$/);
   if (xcodeCloudMatch) return { appId: xcodeCloudMatch[1], versionId: null, subPage: "xcode-cloud" };
-  const analyticsMatch = path.match(/^\/app\/([^/]+)\/analytics$/);
-  if (analyticsMatch) return { appId: analyticsMatch[1], versionId: null, subPage: "analytics" };
+  const analyticsMatch = path.match(/^\/app\/([^/]+)\/analytics(?:\/([a-z-]+))?$/);
+  if (analyticsMatch) {
+    return {
+      appId: analyticsMatch[1],
+      versionId: null,
+      subPage: "analytics",
+      section: normalizeAnalyticsSection(analyticsMatch[2]),
+    };
+  }
   const changelogMatch = path.match(/^\/app\/([^/]+)\/changelog$/);
   if (changelogMatch) return { appId: changelogMatch[1], versionId: null, subPage: "changelog" };
   const reviewMatch = path.match(/^\/app\/([^/]+)\/review\/([^/]+)$/);
@@ -77,6 +84,7 @@ export default function AppStoreManager() {
   const [sidebarOpen, setSidebarOpen] = useState(!isMobile);
   const [showAdd, setShowAdd] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [analyticsSection, setAnalyticsSection] = useState("overview");
 
   useEffect(() => {
     setSidebarOpen(!isMobile);
@@ -127,8 +135,15 @@ export default function AppStoreManager() {
   const navigateToAnalytics = useCallback((app) => {
     setSelectedApp(app);
     setSelectedVersion(null);
+    setAnalyticsSection("overview");
     setCurrentView("analytics");
     window.history.pushState({ appId: app.id, subPage: "analytics" }, "", `/app/${app.id}/analytics`);
+  }, []);
+
+  const changeAnalyticsSection = useCallback((app, section) => {
+    setAnalyticsSection(section);
+    const path = section === "overview" ? `/app/${app.id}/analytics` : `/app/${app.id}/analytics/${section}`;
+    window.history.pushState({ appId: app.id, subPage: "analytics", section }, "", path);
   }, []);
 
   const navigateToChangelog = useCallback((app) => {
@@ -270,6 +285,7 @@ export default function AppStoreManager() {
         const appMatch = appsList.find((a) => a.id === route.appId);
         if (appMatch) {
           setSelectedApp(appMatch);
+          setAnalyticsSection(route.section);
           setCurrentView("analytics");
         }
       } else if (route.subPage === "changelog") {
@@ -404,6 +420,7 @@ export default function AppStoreManager() {
       if (route.subPage === "analytics") {
         const appMatch = apps.find((a) => a.id === route.appId);
         setSelectedApp(appMatch || null);
+        setAnalyticsSection(route.section);
         setCurrentView(appMatch ? "analytics" : null);
         return;
       }
@@ -548,7 +565,10 @@ export default function AppStoreManager() {
         <AnalyticsPage
           app={selectedApp}
           isAdmin={currentUser?.role === "admin"}
+          canEdit={currentUser?.role === "admin" || currentUser?.role === "editor"}
           isMobile={isMobile}
+          section={analyticsSection}
+          onSectionChange={(section) => changeAnalyticsSection(selectedApp, section)}
         />
       </div>
     );

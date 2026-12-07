@@ -771,8 +771,14 @@ export async function fetchCurrentUser() {
   return res.json();
 }
 
-export async function fetchAppSales(appId, accountId, { days = 30 } = {}) {
-  const params = new URLSearchParams({ accountId, days: String(days) });
+export async function fetchAppSales(appId, accountId, { days = 30, from, to } = {}) {
+  const params = new URLSearchParams({ accountId });
+  if (from && to) {
+    params.set("from", from);
+    params.set("to", to);
+  } else {
+    params.set("days", String(days));
+  }
   const res = await fetch(`/api/apps/${appId}/sales?${params}`);
   if (res.status === 409) {
     const err = await res.json().catch(() => ({}));
