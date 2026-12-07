@@ -61,7 +61,15 @@ export default function ReportSection({ section, app, range, filters = {}, canEd
       />
       <div className="grid gap-4 lg:grid-cols-2">
         {tables.map((t) => (
-          <BreakdownTable key={t.title} title={t.title} rows={t.rows(data)} columns={t.columns} territory={t.territory} />
+          <BreakdownTable
+            key={t.title}
+            title={t.title}
+            rows={t.rows(data)}
+            columns={t.columns}
+            territory={t.territory}
+            sortKey={t.sortKey}
+            emptyText={t.emptyText}
+          />
         ))}
       </div>
       {footer?.(data)}

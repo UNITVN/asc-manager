@@ -9,7 +9,10 @@ import useAsync from "./analytics/useAsync.js";
 import PurchaseMetrics from "./PurchaseMetrics.jsx";
 import RangePicker from "./analytics/RangePicker.jsx";
 import OverviewSection from "./analytics/OverviewSection.jsx";
-import AcquisitionSection from "./analytics/AcquisitionSection.jsx";
+import SourcesSection from "./analytics/SourcesSection.jsx";
+import ProductPagesSection from "./analytics/ProductPagesSection.jsx";
+import InAppEventsSection from "./analytics/InAppEventsSection.jsx";
+import CampaignsSection from "./analytics/CampaignsSection.jsx";
 import SalesSection from "./analytics/SalesSection.jsx";
 import SubscriptionsSection from "./analytics/SubscriptionsSection.jsx";
 import RetentionSection from "./analytics/RetentionSection.jsx";
@@ -17,7 +20,10 @@ import CohortsSection from "./analytics/CohortsSection.jsx";
 
 const SECTION_COMPONENTS = {
   overview: OverviewSection,
-  sources: AcquisitionSection,
+  sources: SourcesSection,
+  "product-pages": ProductPagesSection,
+  "in-app-events": InAppEventsSection,
+  campaigns: CampaignsSection,
   sales: SalesSection,
   subscriptions: SubscriptionsSection,
   retention: RetentionSection,

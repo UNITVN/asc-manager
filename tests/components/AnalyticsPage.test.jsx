@@ -74,7 +74,7 @@ describe("AnalyticsPage", () => {
     render(<Harness initial="acquisition" />);
     await userEvent.click(await screen.findByRole("button", { name: "Enable App Analytics" }));
     expect(enableAnalytics).toHaveBeenCalledWith(APP.id, APP.accountId);
-    await waitFor(() => expect(fetchAnalyticsSection.mock.calls.filter(([s]) => s === "acquisition").length).toBe(2));
+    await waitFor(() => expect(fetchAnalyticsSection.mock.calls.filter(([s]) => s === "sources").length).toBe(2));
   });
 
   it("Enable button is hidden for viewers", async () => {

@@ -55,6 +55,17 @@ export const SECTION_METRICS = {
     m("redownloads", "Redownloads", "count", "Downloads by people who already had the app."),
     m("updates", "Updates", "count", "Updates to a newer version."),
   ],
+  sources: [
+    IMPRESSIONS,
+    PAGE_VIEWS,
+    CONVERSION,
+    TOTAL_DOWNLOADS,
+    m("firstTime", "First-Time Downloads", "count", "First downloads of the app on a device."),
+    m("redownloads", "Redownloads", "count", "Downloads by people who already had the app."),
+  ],
+  "product-pages": [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
+  "in-app-events": [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
+  campaigns: [IMPRESSIONS, PAGE_VIEWS, TOTAL_DOWNLOADS, CONVERSION],
   sales: [
     m("sales", "Sales", "usd", "Customer price paid, estimated in USD."),
     m("proceeds", "Proceeds", "usd", "Developer proceeds, estimated in USD."),
