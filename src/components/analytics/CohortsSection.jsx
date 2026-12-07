@@ -6,7 +6,8 @@ const METRICS = [
     id: "downloadToPaid",
     label: "Download to Paid",
     format: "percent",
-    info: "Share of first-time downloads and redownloads on each date followed by a purchase within N days.",
+    info:
+      "Paying users within N days of download ÷ that date's downloads. Apple reports paying users per day, so someone who pays on several days counts once per day.",
   },
   {
     id: "proceedsPerDownload",

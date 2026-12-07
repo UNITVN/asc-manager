@@ -111,6 +111,12 @@ describe("AnalyticsPage", () => {
     expect(screen.queryByText("Device: iPhone")).not.toBeInTheDocument();
   });
 
+  it("Metrics renders the metric explorer", async () => {
+    render(<Harness initial="metrics" />);
+    expect(await screen.findByRole("combobox", { name: "Metric" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "View by" })).toBeInTheDocument();
+  });
+
   it("In-App Events is disabled until status reports the feature", async () => {
     render(<Harness />);
     await waitFor(() => expect(screen.getByRole("button", { name: "In-App Events" })).toHaveAttribute("aria-disabled", "true"));

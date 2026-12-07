@@ -14,12 +14,15 @@ async function loadPeriod(app, range, filters) {
     fetchAppPurchaseMetrics(app.id, app.accountId, { ...range, type: "all" }),
   ]);
   const units = new Map((purchases.daily ?? []).map((d) => [d.date, d.units]));
+  // /sales/metrics has no filters: under a filter its unit count would be unfiltered, so it is unknown.
+  const filtered = Object.values(filters ?? {}).some((v) => v?.length);
   return {
     sales,
+    unavailable: filtered ? { inAppPurchases: "filter_unsupported" } : {},
     totals: {
       sales: sales.totals?.salesUsdDisplay ?? 0,
       proceeds: sales.totals?.proceedsUsdDisplay ?? 0,
-      inAppPurchases: purchases.totals?.units ?? 0,
+      inAppPurchases: filtered ? null : purchases.totals?.units ?? 0,
       downloads: sales.totals?.downloads ?? 0,
       redownloads: sales.totals?.redownloads ?? 0,
       updates: sales.totals?.updates ?? 0,
@@ -28,7 +31,7 @@ async function loadPeriod(app, range, filters) {
       date: d.date,
       sales: d.salesUsdDisplay ?? 0,
       proceeds: d.proceedsUsdDisplay ?? 0,
-      inAppPurchases: units.get(d.date) ?? 0,
+      inAppPurchases: filtered ? null : units.get(d.date) ?? 0,
       downloads: d.downloads ?? 0,
       redownloads: d.redownloads ?? 0,
       updates: d.updates ?? 0,
@@ -82,6 +85,7 @@ export default function SalesSection({ app, range, filters = {}, onNotConfigured
         totals={current.totals}
         previousTotals={previous?.totals}
         daily={current.daily}
+        unavailable={current.unavailable}
       />
       <BreakdownTable
         title="Downloads by Territory"

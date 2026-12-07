@@ -6,7 +6,6 @@ import AnalyticsSidebar from "./AnalyticsSidebar.jsx";
 import { ANALYTICS_SECTIONS, normalizeAnalyticsSection, sectionFilterDims } from "../lib/analyticsNav.js";
 import FilterBar from "./analytics/FilterBar.jsx";
 import useAsync from "./analytics/useAsync.js";
-import PurchaseMetrics from "./PurchaseMetrics.jsx";
 import RangePicker from "./analytics/RangePicker.jsx";
 import OverviewSection from "./analytics/OverviewSection.jsx";
 import SourcesSection from "./analytics/SourcesSection.jsx";
@@ -166,8 +165,6 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
 
           {notConfigured ? (
             <VendorForm accountId={app.accountId} isAdmin={isAdmin} onSaved={handleVendorSaved} />
-          ) : section === "metrics" ? (
-            <PurchaseMetrics key={reloadKey} app={app} onNotConfigured={markNotConfigured} />
           ) : Section ? (
             <Section
               key={`${section}-${reloadKey}`}

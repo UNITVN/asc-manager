@@ -119,6 +119,15 @@ describe("SalesSection", () => {
     expect(fetchAppSales).toHaveBeenCalledWith("1", "acc", { ...RANGE, filters: { territory: ["US"] } });
   });
 
+  it("In-App Purchases tile is unavailable, not unfiltered, while a filter is active", async () => {
+    fetchAppSales.mockResolvedValue(sales);
+    fetchAppPurchaseMetrics.mockResolvedValue({ totals: { units: 9 }, daily: [], products: [] });
+    render(<SalesSection app={APP} range={RANGE} filters={{ territory: ["VN"] }} />);
+    const tile = await screen.findByRole("button", { name: /^In-App Purchases/ });
+    expect(tile).toHaveTextContent(/Not available for this filter/);
+    expect(tile).not.toHaveTextContent("9");
+  });
+
   it("shows the filter reason when Sales cannot be filtered", async () => {
     fetchAppSales.mockResolvedValue({ ...sales, totals: null, daily: [], unavailable: { sales: "filter_unsupported" } });
     fetchAppPurchaseMetrics.mockResolvedValue({ totals: { units: 0 }, daily: [], products: [] });
