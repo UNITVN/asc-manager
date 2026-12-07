@@ -1,8 +1,13 @@
-const ITEMS = [
+export const ANALYTICS_SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "acquisition", label: "Acquisition" },
   { id: "sales", label: "Sales" },
-  { id: "downloads", label: "Downloads" },
+  { id: "usage", label: "Usage" },
+  { id: "subscriptions", label: "Subscriptions" },
   { id: "metrics", label: "Metrics" },
 ];
+
+const ITEMS = ANALYTICS_SECTIONS;
 
 export default function AnalyticsSidebar({ active, onSelect, isMobile }) {
   if (isMobile) {

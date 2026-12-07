@@ -81,3 +81,17 @@ export const SECTION_METRICS = {
 export function toSeries(daily, key) {
   return (daily ?? []).map((day) => ({ date: day.date, value: day[key] ?? 0 }));
 }
+
+function shiftIso(iso, days) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The equal-length date window immediately before { from, to }, or null. */
+export function previousRangeOf(range) {
+  if (!range?.from || !range?.to) return null;
+  const span = Math.round((Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000) + 1;
+  const to = shiftIso(range.from, -1);
+  return { from: shiftIso(to, -(span - 1)), to };
+}

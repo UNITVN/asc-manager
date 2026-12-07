@@ -69,3 +69,17 @@ describe("toSeries", () => {
     expect(toSeries([{ date: "2026-12-01", a: 1, b: 2 }], "b")).toEqual([{ date: "2026-12-01", value: 2 }]);
   });
 });
+
+import { previousRangeOf } from "../../src/lib/analyticsMetrics.js";
+
+describe("previousRangeOf", () => {
+  it("returns the equal-length window just before", () => {
+    expect(previousRangeOf({ from: "2026-12-01", to: "2026-12-07" })).toEqual({ from: "2026-11-24", to: "2026-11-30" });
+  });
+  it("crosses month and year boundaries", () => {
+    expect(previousRangeOf({ from: "2026-01-01", to: "2026-01-02" })).toEqual({ from: "2025-12-30", to: "2025-12-31" });
+  });
+  it("is null without a range", () => {
+    expect(previousRangeOf({ from: null, to: null })).toBeNull();
+  });
+});
