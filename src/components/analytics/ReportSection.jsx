@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useReportRange from "./useReportRange.js";
 import { enableAnalytics, fetchAnalyticsSection } from "../../api/analytics.js";
 import { SECTION_METRICS } from "../../lib/analyticsMetrics.js";
 import AnalyticsSetupBanner from "./AnalyticsSetupBanner.jsx";
@@ -14,11 +15,12 @@ function Loading() {
 /**
  * A server-computed section (acquisition, usage, subscriptions). `tables`: [{ title, rows(data), columns, territory? }].
  */
-export default function ReportSection({ section, app, range, filters = {}, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
+export default function ReportSection({ section, app, range, filters = {}, onRangeResolved, canEdit, onNotConfigured, tables = [], chartNote, footer }) {
   const { data, error, loading, reload } = useAsync(
     () => fetchAnalyticsSection(section, app.id, app.accountId, range, filters),
     [section, app.id, app.accountId, range, filters],
   );
+  useReportRange(data?.range, onRangeResolved);
   const [enabling, setEnabling] = useState(false);
   const [enableError, setEnableError] = useState(null);
 

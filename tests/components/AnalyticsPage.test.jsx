@@ -111,6 +111,12 @@ describe("AnalyticsPage", () => {
     expect(screen.queryByText("Device: iPhone")).not.toBeInTheDocument();
   });
 
+  it("fills From/To with the dates the default 30-day range resolved to", async () => {
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByLabelText("From")).toHaveValue("2026-12-05"));
+    expect(screen.getByLabelText("To")).toHaveValue("2026-12-06");
+  });
+
   it("Metrics renders the metric explorer", async () => {
     render(<Harness initial="metrics" />);
     expect(await screen.findByRole("combobox", { name: "Metric" })).toBeInTheDocument();

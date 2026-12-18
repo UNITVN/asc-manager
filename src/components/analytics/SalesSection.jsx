@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import useReportRange from "./useReportRange.js";
 import PurchaseMetrics from "../PurchaseMetrics.jsx";
 import { UNAVAILABLE_TEXT } from "./MetricTile.jsx";
 import { fetchAppPurchaseMetrics, fetchAppSales } from "../../api/index.js";
@@ -44,13 +45,14 @@ const TERRITORY_COLUMNS = [
   { key: "redownloads", label: "Redownloads", format: "count" },
 ];
 
-export default function SalesSection({ app, range, filters = {}, onNotConfigured }) {
+export default function SalesSection({ app, range, filters = {}, onRangeResolved, onNotConfigured }) {
   const { data, error, loading } = useAsync(async () => {
     const current = await loadPeriod(app, range, filters);
     const prev = previousRangeOf(current.sales.range);
     const previous = prev && current.sales.totals ? await loadPeriod(app, prev, filters) : null;
     return { current, previous };
   }, [app.id, app.accountId, range, filters]);
+  useReportRange(data?.current.sales.range, onRangeResolved);
 
   const vendorMissing = error?.status === 409 || error?.code === "VENDOR_NUMBER_NOT_CONFIGURED";
   useEffect(() => {
