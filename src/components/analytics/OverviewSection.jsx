@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useReportRange from "./useReportRange.js";
 import { enableAnalytics, fetchAnalyticsSection, fetchAnalyticsStatus } from "../../api/analytics.js";
 import { SECTION_METRICS } from "../../lib/analyticsMetrics.js";
 import AnalyticsSetupBanner from "./AnalyticsSetupBanner.jsx";
@@ -18,11 +19,12 @@ const OWNER = {
 };
 const SECTION_TITLE = { sources: "Sources", sales: "Sales", metrics: "Metrics", subscriptions: "Subscriptions" };
 
-export default function OverviewSection({ app, range, filters = {}, canEdit, onNavigate }) {
+export default function OverviewSection({ app, range, filters = {}, onRangeResolved, canEdit, onNavigate }) {
   const overview = useAsync(
     () => fetchAnalyticsSection("overview", app.id, app.accountId, range, filters),
     [app.id, app.accountId, range, filters],
   );
+  useReportRange(overview.data?.range, onRangeResolved);
   const status = useAsync(() => fetchAnalyticsStatus(app.id, app.accountId), [app.id, app.accountId]);
   const [enabling, setEnabling] = useState(false);
   const [enableError, setEnableError] = useState(null);

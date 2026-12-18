@@ -40,6 +40,16 @@ describe("RangePicker", () => {
     expect(onChange).toHaveBeenCalledWith({ days: 7 });
   });
 
+  it("shows the dates a preset resolved to, and follows them when they change", () => {
+    const { rerender } = render(
+      <RangePicker value={{ days: 30 }} resolved={{ from: "2026-11-06", to: "2026-12-05" }} onChange={() => {}} />,
+    );
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-06");
+    expect(screen.getByLabelText("To")).toHaveValue("2026-12-05");
+    rerender(<RangePicker value={{ days: 7 }} resolved={{ from: "2026-11-29", to: "2026-12-05" }} onChange={() => {}} />);
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-29");
+  });
+
   it("rejects custom ranges over 90 days", () => {
     const onChange = vi.fn();
     render(<RangePicker value={{ days: 30 }} onChange={onChange} />);

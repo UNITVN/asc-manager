@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const PRESETS = [7, 30, 90];
 const MAX_DAYS = 90;
@@ -7,11 +7,22 @@ function spanDays(from, to) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 }
 
-/** value: { days } or { from, to }. */
-export default function RangePicker({ value, onChange }) {
-  const [from, setFrom] = useState(value?.from ?? "");
-  const [to, setTo] = useState(value?.to ?? "");
+/**
+ * value: { days } or { from, to }. `resolved` ({ from, to }) is the range the server answered with:
+ * a preset only becomes dates there (it ends at the newest date with data), so the inputs show it.
+ */
+export default function RangePicker({ value, resolved, onChange }) {
+  const shownFrom = value?.from ?? resolved?.from ?? "";
+  const shownTo = value?.to ?? resolved?.to ?? "";
+  const [from, setFrom] = useState(shownFrom);
+  const [to, setTo] = useState(shownTo);
   const [error, setError] = useState(null);
+
+  // The inputs are a draft: follow the applied range whenever it changes.
+  useEffect(() => {
+    setFrom(shownFrom);
+    setTo(shownTo);
+  }, [shownFrom, shownTo]);
 
   function apply() {
     if (!from || !to || from > to) {

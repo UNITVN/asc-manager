@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useReportRange from "./useReportRange.js";
 import { fetchAnalytics } from "../../api/analytics.js";
 import { formatMetric } from "../../lib/analyticsMetrics.js";
 import { FILTER_DIM_LABELS } from "../../lib/analyticsNav.js";
@@ -54,7 +55,7 @@ const selectClass =
   "px-3 py-1.5 rounded-lg text-[13px] bg-dark-surface text-dark-text border border-dark-border font-sans cursor-pointer";
 
 /** Metrics: one metric over the range, optionally split into its top values of a dimension. */
-export default function MetricsExplorer({ app, range, filters = {} }) {
+export default function MetricsExplorer({ app, range, filters = {}, onRangeResolved }) {
   const [metricKey, setMetricKey] = useState("totalDownloads");
   const [groupBy, setGroupBy] = useState("none");
   const metric = METRICS[metricKey];
@@ -69,6 +70,7 @@ export default function MetricsExplorer({ app, range, filters = {} }) {
       }),
     [app.id, app.accountId, range, filters, metricKey, groupBy],
   );
+  useReportRange(data?.range, onRangeResolved);
 
   function changeMetric(key) {
     setMetricKey(key);

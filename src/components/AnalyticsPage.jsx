@@ -93,6 +93,9 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
   const [notConfigured, setNotConfigured] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [filters, setFilters] = useState({});
+  // Dates the current section's response resolved the range to (a preset has none until then).
+  const [resolvedRange, setResolvedRange] = useState(null);
+  useEffect(() => setResolvedRange(null), [section, range, app.id]);
   const supportedDims = useMemo(() => sectionFilterDims(section), [section]);
 
   // Only dims this section's reports carry are kept (and sent).
@@ -159,7 +162,7 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
 
           <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
             <FilterBar value={activeFilters} options={filterOptions.data ?? {}} supported={supportedDims} onChange={setFilters} />
-            {!NO_RANGE_PICKER.has(section) && <RangePicker value={range} onChange={setRange} />}
+            {!NO_RANGE_PICKER.has(section) && <RangePicker value={range} resolved={resolvedRange} onChange={setRange} />}
           </div>
           <h2 className="text-[28px] font-bold text-dark-text m-0 mb-5 tracking-tight">{label}</h2>
 
@@ -171,6 +174,7 @@ export default function AnalyticsPage({ app, isAdmin, canEdit = false, isMobile,
               app={app}
               range={range}
               filters={activeFilters}
+              onRangeResolved={setResolvedRange}
               canEdit={canEdit}
               onNotConfigured={markNotConfigured}
               onNavigate={(id) => onSectionChange?.(id)}
