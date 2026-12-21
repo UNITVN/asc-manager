@@ -14,6 +14,7 @@ vi.mock("../../src/api/index.js", () => ({
 
 import TrendChart from "../../src/components/analytics/TrendChart.jsx";
 import MetricsExplorer from "../../src/components/analytics/MetricsExplorer.jsx";
+import { UNAVAILABLE_TEXT } from "../../src/components/analytics/MetricTile.jsx";
 import OffersSection from "../../src/components/analytics/OffersSection.jsx";
 import SalesSection from "../../src/components/analytics/SalesSection.jsx";
 import { fetchAnalytics, fetchAnalyticsSection } from "../../src/api/analytics.js";
@@ -77,6 +78,49 @@ describe("MetricsExplorer", () => {
     await userEvent.selectOptions(viewBy, "appVersion");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Metric" }), "impressions");
     expect(viewBy).toHaveValue("none");
+  });
+
+  const byTerritory = {
+    state: "ready",
+    rows: [{ key: "VN", impressions: 700, pageViews: 70, downloads: 35, firstTime: 28, conversionRate: 0.1 }],
+    unavailable: {},
+  };
+  const reply = (territory) => async (path) =>
+    path === "custom-territory" ? territory : { state: "ready", series: [], unavailable: {} };
+
+  it("Custom by Territory shows the five metrics per territory", async () => {
+    fetchAnalytics.mockImplementation(reply(byTerritory));
+    render(<MetricsExplorer app={APP} range={RANGE} filters={{}} />);
+    const metric = await screen.findByRole("combobox", { name: "Metric" });
+    expect(within(metric).getByRole("group", { name: "Custom" })).toBeInTheDocument();
+    await userEvent.selectOptions(metric, "Custom by Territory");
+
+    const row = (await screen.findByRole("cell", { name: "Vietnam" })).closest("tr");
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Vietnam", "700", "70", "10.00%", "35", "28"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
+      ["Name", "Impressions", "Page Views", "Conversion Rate", "Downloads", "First-Time Downloads"],
+    );
+    expect(screen.queryByRole("combobox", { name: "View by" })).not.toBeInTheDocument();
+    expect(fetchAnalytics).toHaveBeenLastCalledWith("custom-territory", "1", "acc", { range: RANGE, filters: {} });
+  });
+
+  it("brings View by back and never requests metric=customTerritory", async () => {
+    fetchAnalytics.mockImplementation(reply(byTerritory));
+    render(<MetricsExplorer app={APP} range={RANGE} filters={{}} />);
+    const metric = await screen.findByRole("combobox", { name: "Metric" });
+    await userEvent.selectOptions(metric, "Custom by Territory");
+    await userEvent.selectOptions(metric, "impressions");
+    expect(screen.getByRole("combobox", { name: "View by" })).toBeInTheDocument();
+    expect(fetchAnalytics.mock.calls.some(([, , , q]) => q.metric === "customTerritory")).toBe(false);
+  });
+
+  it("shows why the territory table is empty under an unsupported filter", async () => {
+    fetchAnalytics.mockImplementation(
+      reply({ state: "ready", rows: [], unavailable: { impressions: "filter_unsupported" } }),
+    );
+    render(<MetricsExplorer app={APP} range={RANGE} filters={{}} />);
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Metric" }), "Custom by Territory");
+    expect(await screen.findByText(UNAVAILABLE_TEXT.filter_unsupported)).toBeInTheDocument();
   });
 });
 

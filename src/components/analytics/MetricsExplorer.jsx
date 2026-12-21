@@ -5,6 +5,7 @@ import { formatMetric } from "../../lib/analyticsMetrics.js";
 import { FILTER_DIM_LABELS } from "../../lib/analyticsNav.js";
 import AnalyticsSetupBanner from "./AnalyticsSetupBanner.jsx";
 import { UNAVAILABLE_TEXT } from "./MetricTile.jsx";
+import TerritoryTable from "./TerritoryTable.jsx";
 import TrendChart from "./TrendChart.jsx";
 import useAsync from "./useAsync.js";
 
@@ -51,6 +52,9 @@ const METRICS = Object.fromEntries(
 // Each metric's dims mirror the server's FACT_KINDS (intersection over the metric's kinds).
 const VIEW_BY = ["territory", "device", "sourceType", "pageType", "appVersion", "platformVersion"];
 
+/** A table view, not a server metric: kept out of GROUPS, which mirror the server's metric keys. */
+const CUSTOM_TERRITORY = "customTerritory";
+
 const selectClass =
   "px-3 py-1.5 rounded-lg text-[13px] bg-dark-surface text-dark-text border border-dark-border font-sans cursor-pointer";
 
@@ -59,22 +63,25 @@ export default function MetricsExplorer({ app, range, filters = {}, onRangeResol
   const [metricKey, setMetricKey] = useState("totalDownloads");
   const [groupBy, setGroupBy] = useState("none");
   const metric = METRICS[metricKey];
+  const custom = metricKey === CUSTOM_TERRITORY;
 
   const { data, error, loading } = useAsync(
     () =>
-      fetchAnalytics("metric", app.id, app.accountId, {
-        range,
-        filters,
-        metric: metricKey,
-        groupBy: groupBy === "none" ? undefined : groupBy,
-      }),
+      custom
+        ? Promise.resolve(null)
+        : fetchAnalytics("metric", app.id, app.accountId, {
+            range,
+            filters,
+            metric: metricKey,
+            groupBy: groupBy === "none" ? undefined : groupBy,
+          }),
     [app.id, app.accountId, range, filters, metricKey, groupBy],
   );
   useReportRange(data?.range, onRangeResolved);
 
   function changeMetric(key) {
     setMetricKey(key);
-    if (groupBy !== "none" && !METRICS[key].dims.includes(groupBy)) setGroupBy("none");
+    if (groupBy !== "none" && !METRICS[key]?.dims.includes(groupBy)) setGroupBy("none");
   }
 
   const series = data?.series ?? [];
@@ -94,22 +101,29 @@ export default function MetricsExplorer({ app, range, filters = {}, onRangeResol
                 ))}
               </optgroup>
             ))}
+            <optgroup label="Custom">
+              <option value={CUSTOM_TERRITORY}>Custom by Territory</option>
+            </optgroup>
           </select>
         </label>
-        <label className="inline-flex items-center gap-2 text-[12px] text-dark-dim">
-          View by
-          <select aria-label="View by" className={selectClass} value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
-            <option value="none">None</option>
-            {VIEW_BY.map((dim) => (
-              <option key={dim} value={dim} disabled={!metric.dims.includes(dim)}>
-                {FILTER_DIM_LABELS[dim]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!custom && (
+          <label className="inline-flex items-center gap-2 text-[12px] text-dark-dim">
+            View by
+            <select aria-label="View by" className={selectClass} value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
+              <option value="none">None</option>
+              {VIEW_BY.map((dim) => (
+                <option key={dim} value={dim} disabled={!metric.dims.includes(dim)}>
+                  {FILTER_DIM_LABELS[dim]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
-      {loading && !data ? (
+      {custom ? (
+        <TerritoryTable app={app} range={range} filters={filters} onRangeResolved={onRangeResolved} />
+      ) : loading && !data ? (
         <p className="text-[13px] text-dark-dim m-0 py-12 text-center">Loading analytics…</p>
       ) : error ? (
         <AnalyticsSetupBanner error={error} />
