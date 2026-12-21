@@ -32,30 +32,32 @@ export default function BreakdownTable({ title, rows, columns, limit = 10, terri
   return (
     <div className="bg-dark-surface rounded-xl border border-dark-border overflow-hidden">
       <p className="text-[13px] font-semibold text-dark-text m-0 px-4 pt-3.5 pb-2">{title}</p>
-      <table className="w-full border-collapse text-[13px]">
-        <thead>
-          <tr className="border-b border-dark-border">
-            <th className="text-left font-semibold text-dark-dim text-[11px] uppercase tracking-wide px-4 py-2">Name</th>
-            {columns.map((c) => (
-              <th key={c.key} className="text-right font-semibold text-dark-dim text-[11px] uppercase tracking-wide px-4 py-2">
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((row) => (
-            <tr key={row.key} className="border-b border-dark-border last:border-b-0">
-              <td className="px-4 py-2.5 text-dark-text">{territory ? territoryName(row.key) : row.key}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-[13px]">
+          <thead>
+            <tr className="border-b border-dark-border">
+              <th className="text-left font-semibold text-dark-dim text-[11px] uppercase tracking-wide px-4 py-2">Name</th>
               {columns.map((c) => (
-                <td key={c.key} className="px-4 py-2.5 text-right text-dark-text">
-                  {c.format === "text" ? row[c.key] || "—" : formatMetric(row[c.key], c.format)}
-                </td>
+                <th key={c.key} className="text-right font-semibold text-dark-dim text-[11px] uppercase tracking-wide px-4 py-2">
+                  {c.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+              <tr key={row.key} className="border-b border-dark-border last:border-b-0">
+                <td className="px-4 py-2.5 text-dark-text">{territory ? territoryName(row.key) : row.key}</td>
+                {columns.map((c) => (
+                  <td key={c.key} className="px-4 py-2.5 text-right text-dark-text">
+                    {c.format === "text" ? row[c.key] || "—" : formatMetric(row[c.key], c.format)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {sorted.length > limit && (
         <button
           type="button"

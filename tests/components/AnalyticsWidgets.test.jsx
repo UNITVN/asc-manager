@@ -103,3 +103,10 @@ describe("final review", () => {
     expect(onEnable).toHaveBeenCalled();
   });
 });
+
+describe("BreakdownTable on narrow screens", () => {
+  it("lets a wide table scroll sideways instead of clipping columns", () => {
+    render(<BreakdownTable title="Territory" rows={[{ key: "VN", impressions: 1 }]} columns={[{ key: "impressions", label: "Impressions", format: "count" }]} />);
+    expect(screen.getByRole("table").parentElement).toHaveClass("overflow-x-auto");
+  });
+});

@@ -237,8 +237,11 @@ export const ALPHA2_TERRITORY_MAP = new Map([
   ["PK", "Pakistan"],
 ]);
 
+const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+
 export function territoryNameFromAlpha2(code) {
   if (!code) return "Unknown";
   const upper = String(code).toUpperCase();
-  return ALPHA2_TERRITORY_MAP.get(upper) || upper;
+  // DisplayNames throws on anything that is not shaped like a region code.
+  return ALPHA2_TERRITORY_MAP.get(upper) || (/^[A-Z]{2}$/.test(upper) ? REGION_NAMES.of(upper) : upper);
 }
