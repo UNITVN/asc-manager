@@ -6,7 +6,7 @@ import {
   deleteVersionLocalization,
 } from "../api/index.js";
 import { useSubtitles } from "../hooks/useSubtitles.js";
-import { LOCALE_DISPLAY_NAMES } from "../constants/index.js";
+import { LOCALE_DISPLAY_NAMES, LOCKED_STATES } from "../constants/index.js";
 
 const FIELDS = [
   { key: "promotionalText", label: "Promotional Text", type: "textarea", rows: 3, limit: 170 },
@@ -43,6 +43,10 @@ function localeName(code) {
 
 export default function VersionLocalizationsSection({ appId, versionId, accountId, versionState, isMobile }) {
   const subtitle = useSubtitles({ appId, versionId, accountId, versionState });
+  const locked = LOCKED_STATES.has(versionState);
+  // Apple still accepts promotional text on the version that is on sale.
+  const canEdit = (key) => !locked || (key === "promotionalText" && versionState === "READY_FOR_SALE");
+  const canSave = FIELDS.some((f) => canEdit(f.key));
   const [locs, setLocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -159,9 +163,11 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
         return FIELDS.some((f) => (draftMap[locId][f.key] || "") !== (stored[f.key] || ""));
       });
       const results = await Promise.all(
-        dirtyEntries.map(([locId, fields]) =>
-          updateVersionLocalization(appId, versionId, locId, { accountId, ...fields })
-        )
+        dirtyEntries.map(([locId, fields]) => {
+          // Apple rejects the whole request if it names a locked attribute.
+          const sent = Object.fromEntries(Object.entries(fields).filter(([key]) => canEdit(key)));
+          return updateVersionLocalization(appId, versionId, locId, { accountId, ...sent });
+        })
       );
       setLocs((prev) =>
         prev.map((l) => {
@@ -324,7 +330,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                     {localeName(loc.locale)} ({loc.locale})
                   </option>
                 ))}
-                <option value="__add__">Add Locale...</option>
+                {!locked && <option value="__add__">Add Locale...</option>}
               </select>
               <button
                 onClick={goToNext}
@@ -390,6 +396,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       <input
                         className={inputCls}
                         value={val}
+                        readOnly={!canEdit(f.key)}
                         onChange={(e) => updateField(f.key, e.target.value)}
                         placeholder={f.label}
                       />
@@ -399,6 +406,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       <input
                         className={inputCls}
                         value={marketingVal}
+                        readOnly={!canEdit("marketingUrl")}
                         onChange={(e) => updateField("marketingUrl", e.target.value)}
                         placeholder={marketingField.label}
                       />
@@ -424,6 +432,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       className={`${inputCls} resize-y`}
                       rows={f.rows}
                       maxLength={f.limit}
+                      readOnly={!canEdit(f.key)}
                       value={val}
                       onChange={(e) => updateField(f.key, e.target.value)}
                       placeholder={f.label}
@@ -432,6 +441,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                     <input
                       className={inputCls}
                       maxLength={f.limit}
+                      readOnly={!canEdit(f.key)}
                       value={val}
                       onChange={(e) => updateField(f.key, e.target.value)}
                       placeholder={f.label}
@@ -443,8 +453,8 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
           </div>
 
           {/* Action buttons */}
-          <div className={`flex items-center mt-6 pt-4 border-t border-dark-border-light ${locs.length >= 2 ? "justify-between" : "justify-end"}`}>
-            {locs.length >= 2 && (
+          <div className={`flex items-center mt-6 pt-4 border-t border-dark-border-light ${locs.length >= 2 && !locked ? "justify-between" : "justify-end"}`}>
+            {!locked && locs.length >= 2 && (
               <button
                 onClick={handleDelete}
                 disabled={deleting}
@@ -453,7 +463,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                 {deleting ? "Deleting..." : "Delete Locale"}
               </button>
             )}
-            <div className="flex items-center gap-2">
+            {canSave && <div className="flex items-center gap-2">
               <button
                 onClick={handleDiscard}
                 disabled={!anyDirty}
@@ -468,7 +478,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
               >
                 {saving ? "Saving..." : "Save"}
               </button>
-            </div>
+            </div>}
           </div>
         </>
       )}

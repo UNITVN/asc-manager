@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { fetchVersionDetail, fetchVersionBuilds, fetchAttachedBuild, attachBuild } from "../api/index.js";
-import { RELEASED_STATES, SUBMITTABLE_STATES, RELEASABLE_STATES } from "../constants/index.js";
+import { RELEASED_STATES, LOCKED_STATES, SUBMITTABLE_STATES, RELEASABLE_STATES } from "../constants/index.js";
 import Badge from "./Badge.jsx";
 import BuildSelector from "./BuildSelector.jsx";
 import BuildComplianceModal from "./BuildComplianceModal.jsx";
@@ -130,6 +130,7 @@ export default function VersionDetailPage({ app, version, accounts, isMobile }) 
   }
 
   const v = detail || version;
+  const readOnly = LOCKED_STATES.has(v.appStoreState);
   const isResubmit = detail && (
     detail.appStoreState === "REJECTED" ||
     detail.appStoreState === "DEVELOPER_REJECTED" ||
@@ -203,6 +204,7 @@ export default function VersionDetailPage({ app, version, accounts, isMobile }) 
             <div className="text-[11px] text-danger font-medium mb-3">{attachError}</div>
           )}
           <BuildSelector
+            readOnly={readOnly}
             builds={builds}
             attachedBuild={attachedBuild === undefined ? null : attachedBuild && {
               ...attachedBuild,
@@ -259,6 +261,7 @@ export default function VersionDetailPage({ app, version, accounts, isMobile }) 
 
         {/* Screenshots Section */}
         <ScreenshotsSection
+          readOnly={readOnly}
           appId={app.id}
           versionId={version.id}
           accountId={app.accountId}

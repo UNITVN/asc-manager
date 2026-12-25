@@ -68,6 +68,12 @@ export default function VersionHistory({ appId, accountId, onSelectVersion }) {
     }
   }
 
+  // The newest version of each platform opens even once released.
+  const newest = {};
+  for (const v of versions) {
+    if (!newest[v.platform] || new Date(v.createdDate) > new Date(newest[v.platform].createdDate)) newest[v.platform] = v;
+  }
+
   function formatDate(dateString) {
     if (!dateString) return "\u2014";
     const d = new Date(dateString);
@@ -169,7 +175,7 @@ export default function VersionHistory({ appId, accountId, onSelectVersion }) {
         <div className="space-y-1.5">
           {versions.map((v) => {
             const isReleased = RELEASED_STATES.has(v.appStoreState);
-            const isClickable = !isReleased && onSelectVersion;
+            const isClickable = (!isReleased || newest[v.platform] === v) && onSelectVersion;
 
             return (
               <div

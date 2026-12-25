@@ -24,6 +24,13 @@ export const RELEASED_STATES = new Set([
   "REMOVED_FROM_SALE",
 ]);
 
+// States in which App Store Connect no longer accepts changes to a version.
+export const LOCKED_STATES = new Set([
+  ...RELEASED_STATES,
+  "DEVELOPER_REMOVED_FROM_SALE",
+  "REPLACED_WITH_NEW_VERSION",
+]);
+
 export const SUBMITTABLE_STATES = new Set([
   "PREPARE_FOR_SUBMISSION",
   "REJECTED",

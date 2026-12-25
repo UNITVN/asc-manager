@@ -1,4 +1,4 @@
-import { RELEASED_STATES } from "../constants/index.js";
+import { LOCKED_STATES } from "../constants/index.js";
 
 const EDITABLE_STATES = new Set([
   "PREPARE_FOR_SUBMISSION",
@@ -11,7 +11,7 @@ const EDITABLE_STATES = new Set([
 // Which appInfo a version page shows: a released version must never edit the
 // subtitle of the next release.
 export function pickSubtitleSource(info, versionState) {
-  const released = RELEASED_STATES.has(versionState) || versionState === "REPLACED_WITH_NEW_VERSION";
+  const released = LOCKED_STATES.has(versionState);
   const group = (released ? info?.live : info?.pending || info?.live) || null;
   const editable =
     !!group &&

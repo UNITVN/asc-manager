@@ -14,6 +14,7 @@ describe("pickSubtitleSource", () => {
     ["WAITING_FOR_REVIEW", "WAITING_FOR_REVIEW", "next", false],
     ["READY_FOR_SALE", "PREPARE_FOR_SUBMISSION", "live", false],
     ["REPLACED_WITH_NEW_VERSION", "PREPARE_FOR_SUBMISSION", "live", false],
+    ["DEVELOPER_REMOVED_FROM_SALE", "PREPARE_FOR_SUBMISSION", "live", false],
   ])("version %s with pending %s uses %s", (versionState, pendingState, appInfoId, editable) => {
     const result = pickSubtitleSource(info(pendingState), versionState);
 
