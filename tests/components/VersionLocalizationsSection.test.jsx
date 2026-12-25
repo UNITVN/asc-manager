@@ -8,6 +8,9 @@ vi.mock("../../src/api/index.js", () => ({
   createVersionLocalization: vi.fn(),
   updateVersionLocalization: vi.fn(),
   deleteVersionLocalization: vi.fn(),
+  fetchAppInfoLocalizations: vi.fn(),
+  createAppInfoLocalization: vi.fn(),
+  updateAppInfoLocalization: vi.fn(),
 }));
 
 import {
@@ -15,6 +18,9 @@ import {
   createVersionLocalization,
   updateVersionLocalization,
   deleteVersionLocalization,
+  fetchAppInfoLocalizations,
+  createAppInfoLocalization,
+  updateAppInfoLocalization,
 } from "../../src/api/index.js";
 
 const MOCK_LOCS = [
@@ -40,7 +46,14 @@ const MOCK_LOCS = [
   },
 ];
 
+const EN_SUBTITLE = { id: "il-1", locale: "en-US", name: "My App", subtitle: "Fast scans" };
+const APP_INFO = {
+  pending: { appInfoId: "info-next", state: "PREPARE_FOR_SUBMISSION", localizations: [EN_SUBTITLE] },
+  live: null,
+};
+
 const DEFAULT_PROPS = {
+  versionState: "PREPARE_FOR_SUBMISSION",
   appId: "app-1",
   versionId: "ver-1",
   accountId: "acc-1",
@@ -54,6 +67,7 @@ describe("VersionLocalizationsSection", () => {
     vi.clearAllMocks();
     user = userEvent.setup();
     fetchVersionLocalizations.mockResolvedValue(MOCK_LOCS);
+    fetchAppInfoLocalizations.mockResolvedValue(APP_INFO);
   });
 
   it("fetches localizations on mount without user interaction", async () => {
@@ -602,5 +616,131 @@ describe("VersionLocalizationsSection", () => {
         expect(screen.getByText("Cannot delete primary")).toBeInTheDocument();
       });
     });
+  });
+});
+
+describe("VersionLocalizationsSection subtitle", () => {
+  let user;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    user = userEvent.setup();
+    fetchVersionLocalizations.mockResolvedValue(MOCK_LOCS);
+    fetchAppInfoLocalizations.mockResolvedValue(APP_INFO);
+    updateAppInfoLocalization.mockImplementation(async (_app, id, { subtitle }) => ({ ...EN_SUBTITLE, id, subtitle }));
+  });
+
+  const field = () => screen.getByLabelText("Subtitle");
+  const saveButton = () => screen.getByRole("button", { name: "Save" });
+  const selectLocale = (id) => user.selectOptions(screen.getByLabelText("Select locale"), id);
+
+  async function renderReady(value = "Fast scans", props = {}) {
+    const view = render(<VersionLocalizationsSection {...DEFAULT_PROPS} {...props} />);
+    await waitFor(() => expect(field()).toHaveValue(value));
+    return view;
+  }
+
+  async function typeSubtitle(text) {
+    await user.clear(field());
+    await user.type(field(), text);
+  }
+
+  it("shows the selected locale's subtitle", async () => {
+    await renderReady();
+    await selectLocale("loc-2");
+
+    expect(field()).toHaveValue("");
+    expect(fetchAppInfoLocalizations).toHaveBeenCalledWith("app-1", "acc-1");
+  });
+
+  it("saves only the subtitle when only it changed", async () => {
+    await renderReady();
+    await typeSubtitle("New");
+    await user.click(saveButton());
+
+    await waitFor(() => expect(saveButton()).toBeDisabled());
+    expect(updateAppInfoLocalization).toHaveBeenCalledWith("app-1", "il-1", { accountId: "acc-1", subtitle: "New" });
+    expect(updateVersionLocalization).not.toHaveBeenCalled();
+    expect(field()).toHaveValue("New");
+  });
+
+  it("creates the app info locale with the app name", async () => {
+    createAppInfoLocalization.mockResolvedValue({ id: "il-2", locale: "ja", name: "My App", subtitle: "速い" });
+    await renderReady();
+    await selectLocale("loc-2");
+    await typeSubtitle("速い");
+    await user.click(saveButton());
+
+    await waitFor(() => expect(saveButton()).toBeDisabled());
+    expect(createAppInfoLocalization).toHaveBeenCalledWith("app-1", {
+      accountId: "acc-1", appInfoId: "info-next", locale: "ja", name: "My App", subtitle: "速い",
+    });
+  });
+
+  it("keeps the form usable when app info fails", async () => {
+    fetchAppInfoLocalizations.mockRejectedValue(new Error("Network down"));
+    updateVersionLocalization.mockImplementation(async (_a, _v, id, f) => ({ ...MOCK_LOCS[0], ...f, id }));
+    render(<VersionLocalizationsSection {...DEFAULT_PROPS} />);
+
+    expect(await screen.findByText("Network down")).toBeInTheDocument();
+    expect(field()).toBeDisabled();
+    await user.type(screen.getByDisplayValue("English description"), "!");
+    await user.click(saveButton());
+
+    await waitFor(() => expect(updateVersionLocalization).toHaveBeenCalled());
+  });
+
+  it("keeps the subtitle draft when Apple rejects it", async () => {
+    updateAppInfoLocalization.mockRejectedValue(new Error("Not editable"));
+    updateVersionLocalization.mockImplementation(async (_a, _v, id, f) => ({ ...MOCK_LOCS[0], ...f, id }));
+    await renderReady();
+    await typeSubtitle("New");
+    await user.type(screen.getByDisplayValue("English description"), "!");
+    await user.click(saveButton());
+
+    expect(await screen.findByText("Not editable")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("English description!")).toBeInTheDocument();
+    expect(field()).toHaveValue("New");
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it("is read-only on a released version", async () => {
+    fetchAppInfoLocalizations.mockResolvedValue({
+      pending: APP_INFO.pending,
+      live: { appInfoId: "info-live", state: "READY_FOR_SALE", localizations: [{ ...EN_SUBTITLE, subtitle: "Live one" }] },
+    });
+    await renderReady("Live one", { versionState: "READY_FOR_SALE" });
+
+    expect(field()).toBeDisabled();
+    expect(screen.getByText("Subtitle can't be edited for this version.")).toBeInTheDocument();
+  });
+
+  it("drops drafts when the version changes", async () => {
+    const view = await renderReady();
+    await typeSubtitle("Draft");
+    view.rerender(<VersionLocalizationsSection {...DEFAULT_PROPS} versionId="ver-2" />);
+
+    await waitFor(() => expect(field()).toHaveValue("Fast scans"));
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("Discard restores the stored subtitle", async () => {
+    await renderReady();
+    await typeSubtitle("Draft");
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+
+    expect(field()).toHaveValue("Fast scans");
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("deleting a locale drops its subtitle draft", async () => {
+    deleteVersionLocalization.mockResolvedValue({ success: true });
+    await renderReady();
+    await selectLocale("loc-2");
+    await typeSubtitle("Draft");
+    await user.click(screen.getByRole("button", { name: "Delete Locale" }));
+
+    await waitFor(() => expect(field()).toHaveValue("Fast scans"));
+    expect(saveButton()).toBeDisabled();
   });
 });

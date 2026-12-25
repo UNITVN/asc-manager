@@ -270,6 +270,7 @@ export default function VersionDetailPage({ app, version, accounts, isMobile }) 
           appId={app.id}
           versionId={version.id}
           accountId={app.accountId}
+          versionState={v.appStoreState}
           isMobile={isMobile}
         />
 
