@@ -7,7 +7,7 @@ function isMissingCompliance(build) {
   return state === "MISSING" || state === "INVALID" || (state && state.startsWith("MISSING"));
 }
 
-export default function BuildSelector({ builds, attachedBuild, loading, attaching, attachingBuildId, error, onAttach, onManageCompliance, isMobile }) {
+export default function BuildSelector({ builds, attachedBuild, loading, attaching, attachingBuildId, error, onAttach, onManageCompliance, readOnly, isMobile }) {
   const [showModal, setShowModal] = useState(false);
 
   function formatDate(dateString) {
@@ -97,29 +97,29 @@ export default function BuildSelector({ builds, attachedBuild, loading, attachin
                     <span className="text-[11px] text-dark-dim font-medium">Export Compliance</span>
                   </>
                 )}
-                <button
+                {!readOnly && <button
                   onClick={(e) => { e.stopPropagation(); onManageCompliance?.(attachedBuild); }}
                   className="text-[11px] font-semibold text-accent cursor-pointer bg-transparent border-none font-sans hover:underline ml-1"
                 >
                   {isMissingCompliance(attachedBuild) ? "Manage" : "Edit"}
-                </button>
+                </button>}
               </div>
             </div>
-            <button
+            {!readOnly && <button
               onClick={() => setShowModal(true)}
               className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/10 text-accent border border-accent/20 cursor-pointer font-sans hover:bg-accent/20 transition-colors shrink-0"
             >
               Change
-            </button>
+            </button>}
           </div>
         </div>
       ) : (
         <div className="bg-dark-surface rounded-[10px] px-4 py-3 flex items-center justify-between">
           <div>
             <div className="text-[13px] text-dark-dim font-medium">No build selected</div>
-            <div className="text-[11px] text-dark-ghost mt-0.5">Select a build to attach to this version</div>
+            {!readOnly && <div className="text-[11px] text-dark-ghost mt-0.5">Select a build to attach to this version</div>}
           </div>
-          {builds.length > 0 && (
+          {!readOnly && builds.length > 0 && (
             <button
               onClick={() => setShowModal(true)}
               className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-accent/10 text-accent border border-accent/20 cursor-pointer font-sans hover:bg-accent/20 transition-colors shrink-0"

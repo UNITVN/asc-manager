@@ -27,8 +27,9 @@ function screenshotUrl(imageAsset, width = 400) {
     .replace("{f}", "png");
 }
 
-export default function ScreenshotsSection({ appId, versionId, accountId, isMobile }) {
-  const [expanded, setExpanded] = useState(false);
+export default function ScreenshotsSection({ appId, versionId, accountId, readOnly, isMobile }) {
+  // A locked version is opened to look at, so start expanded.
+  const [expanded, setExpanded] = useState(!!readOnly);
 
   // Localizations (reused for locale tabs)
   const [localizations, setLocalizations] = useState([]);
@@ -271,7 +272,7 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
           ) : localizations.length === 0 ? (
             <div className="text-center py-6 text-dark-ghost">
               <div className="text-xs font-semibold">No localizations available</div>
-              <div className="text-[11px] mt-1">Add a localization first to manage screenshots</div>
+              {!readOnly && <div className="text-[11px] mt-1">Add a localization first to manage screenshots</div>}
             </div>
           ) : (
             <>
@@ -343,13 +344,13 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
                             <span className="text-[10px] text-dark-dim font-semibold">
                               {set.screenshots.length} of {SCREENSHOT_MAX_COUNT}
                             </span>
-                            <button
+                            {!readOnly && <button
                               onClick={() => handleDeleteSet(set.id)}
                               disabled={isDeletingSet}
                               className="text-[10px] font-semibold text-dark-dim bg-transparent border-none cursor-pointer font-sans px-0 hover:text-danger disabled:opacity-50"
                             >
                               {isDeletingSet ? "Deleting..." : "Delete All"}
-                            </button>
+                            </button>}
                           </div>
                         </div>
 
@@ -365,12 +366,12 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
                             return (
                               <div
                                 key={sc.id}
-                                draggable
+                                draggable={!readOnly}
                                 onDragStart={() => handleDragStart(set.id, idx)}
                                 onDragOver={(e) => handleDragOver(e, idx)}
                                 onDrop={() => handleDrop(set.id)}
                                 onDragEnd={() => { setDragSetId(null); setDragIndex(null); setDragOverIndex(null); }}
-                                className={`relative group rounded-lg overflow-hidden cursor-grab shrink-0 ${
+                                className={`relative group rounded-lg overflow-hidden shrink-0 ${readOnly ? "" : "cursor-grab"} ${
                                   isDragging ? "opacity-40" : ""
                                 } ${isDragOver ? "ring-2 ring-accent" : ""}`}
                                 style={{ width: isMobile ? 64 : 80, height: isMobile ? 138 : 173 }}
@@ -393,19 +394,19 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
                                 )}
 
                                 {/* Delete overlay */}
-                                <button
+                                {!readOnly && <button
                                   onClick={(e) => { e.stopPropagation(); handleDeleteScreenshot(set.id, sc.id); }}
                                   disabled={isDeleting}
                                   className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] border-none cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center disabled:opacity-50"
                                 >
                                   {isDeleting ? "\u21bb" : "\u2715"}
-                                </button>
+                                </button>}
                               </div>
                             );
                           })}
 
                           {/* Upload button */}
-                          {!atMax && (
+                          {!readOnly && !atMax && (
                             <button
                               onClick={() => triggerUpload(set.id)}
                               disabled={isUploading}
@@ -425,7 +426,7 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
                   })}
 
                   {/* Create new set for display types that don't have one */}
-                  {availableTypes.length > 0 && (
+                  {!readOnly && availableTypes.length > 0 && (
                     <div className="bg-dark-surface rounded-[10px] px-4 py-3">
                       <div className="text-[11px] font-bold text-dark-text uppercase tracking-wide mb-2">Add Display Type</div>
                       <div className="flex gap-2 flex-wrap">
@@ -443,7 +444,13 @@ export default function ScreenshotsSection({ appId, versionId, accountId, isMobi
                     </div>
                   )}
 
-                  {filteredSets.length === 0 && availableTypes.length === 0 && (
+                  {readOnly && filteredSets.length === 0 && (
+                    <div className="text-center py-6 text-dark-ghost">
+                      <div className="text-xs font-semibold">No screenshots for {selectedCategory}</div>
+                    </div>
+                  )}
+
+                  {!readOnly && filteredSets.length === 0 && availableTypes.length === 0 && (
                     <div className="text-center py-6 text-dark-ghost">
                       <div className="text-xs font-semibold">No display types for {selectedCategory}</div>
                     </div>

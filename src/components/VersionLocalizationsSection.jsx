@@ -5,7 +5,8 @@ import {
   updateVersionLocalization,
   deleteVersionLocalization,
 } from "../api/index.js";
-import { LOCALE_DISPLAY_NAMES } from "../constants/index.js";
+import { useSubtitles } from "../hooks/useSubtitles.js";
+import { LOCALE_DISPLAY_NAMES, LOCKED_STATES } from "../constants/index.js";
 
 const FIELDS = [
   { key: "promotionalText", label: "Promotional Text", type: "textarea", rows: 3, limit: 170 },
@@ -15,6 +16,8 @@ const FIELDS = [
   { key: "supportUrl", label: "Support URL", type: "input" },
   { key: "marketingUrl", label: "Marketing URL", type: "input" },
 ];
+
+const SUBTITLE_LIMIT = 30;
 
 const labelCls = "text-[11px] uppercase tracking-wide font-semibold text-dark-dim mb-1.5 block";
 const inputCls = "w-full px-3.5 py-2.5 bg-dark-surface border border-dark-border-light rounded-lg text-dark-text outline-none font-sans text-[13px] transition-colors focus:border-accent";
@@ -38,7 +41,12 @@ function localeName(code) {
   return LOCALE_DISPLAY_NAMES[code] || code;
 }
 
-export default function VersionLocalizationsSection({ appId, versionId, accountId, isMobile }) {
+export default function VersionLocalizationsSection({ appId, versionId, accountId, versionState, isMobile }) {
+  const subtitle = useSubtitles({ appId, versionId, accountId, versionState });
+  const locked = LOCKED_STATES.has(versionState);
+  // Apple still accepts promotional text on the version that is on sale.
+  const canEdit = (key) => !locked || (key === "promotionalText" && versionState === "READY_FOR_SALE");
+  const canSave = FIELDS.some((f) => canEdit(f.key));
   const [locs, setLocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -91,7 +99,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
     }));
   }
 
-  const anyDirty = useMemo(() => {
+  const versionDirty = useMemo(() => {
     for (const locId of Object.keys(draftMap)) {
       const loc = locs.find((l) => l.id === locId);
       if (!loc) continue;
@@ -101,6 +109,8 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
     }
     return false;
   }, [draftMap, locs]);
+
+  const anyDirty = versionDirty || subtitle.dirty;
 
   useEffect(() => {
     let cancelled = false;
@@ -139,13 +149,12 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
 
   function handleDiscard() {
     setDraftMap({});
+    subtitle.discard();
     setSaveError(null);
   }
 
-  async function handleSave() {
-    if (!anyDirty) return;
-    setSaving(true);
-    setSaveError(null);
+  // Returns the error message, so a failure here never hides the subtitle result.
+  async function saveVersionDrafts() {
     try {
       const dirtyEntries = Object.entries(draftMap).filter(([locId]) => {
         const loc = locs.find((l) => l.id === locId);
@@ -154,9 +163,11 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
         return FIELDS.some((f) => (draftMap[locId][f.key] || "") !== (stored[f.key] || ""));
       });
       const results = await Promise.all(
-        dirtyEntries.map(([locId, fields]) =>
-          updateVersionLocalization(appId, versionId, locId, { accountId, ...fields })
-        )
+        dirtyEntries.map(([locId, fields]) => {
+          // Apple rejects the whole request if it names a locked attribute.
+          const sent = Object.fromEntries(Object.entries(fields).filter(([key]) => canEdit(key)));
+          return updateVersionLocalization(appId, versionId, locId, { accountId, ...sent });
+        })
       );
       setLocs((prev) =>
         prev.map((l) => {
@@ -165,11 +176,19 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
         })
       );
       setDraftMap({});
+      return null;
     } catch (err) {
-      setSaveError(err.message);
-    } finally {
-      setSaving(false);
+      return err.message;
     }
+  }
+
+  async function handleSave() {
+    if (!anyDirty) return;
+    setSaving(true);
+    setSaveError(null);
+    const errors = (await Promise.all([saveVersionDrafts(), subtitle.save()])).filter(Boolean);
+    if (errors.length > 0) setSaveError(errors.join("; "));
+    setSaving(false);
   }
 
   async function handleDelete() {
@@ -181,6 +200,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
       await deleteVersionLocalization(appId, versionId, deletedId, accountId);
       const remaining = locs.filter((l) => l.id !== deletedId);
       setLocs(remaining);
+      subtitle.dropDraft(selectedLoc.locale);
       setDraftMap((prev) => {
         const next = { ...prev };
         delete next[deletedId];
@@ -310,7 +330,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                     {localeName(loc.locale)} ({loc.locale})
                   </option>
                 ))}
-                <option value="__add__">Add Locale...</option>
+                {!locked && <option value="__add__">Add Locale...</option>}
               </select>
               <button
                 onClick={goToNext}
@@ -338,6 +358,29 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
         <>
           {/* Fields */}
           <div className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="version-subtitle" className="text-[11px] uppercase tracking-wide font-semibold text-dark-dim">Subtitle</label>
+                <span className="text-[11px] font-medium text-dark-dim">
+                  {(SUBTITLE_LIMIT - subtitle.valueFor(selectedLoc.locale).length).toLocaleString()} remaining
+                </span>
+              </div>
+              <input
+                id="version-subtitle"
+                className={`${inputCls} disabled:opacity-50`}
+                maxLength={SUBTITLE_LIMIT}
+                value={subtitle.valueFor(selectedLoc.locale)}
+                onChange={(e) => subtitle.setDraft(selectedLoc.locale, e.target.value)}
+                disabled={subtitle.loading || !subtitle.editable}
+                placeholder="Subtitle"
+              />
+              {!subtitle.loading && (
+                <div className={`text-[11px] mt-1 ${subtitle.loadError ? "text-danger" : "text-dark-dim"}`}>
+                  {subtitle.loadError ||
+                    (subtitle.editable ? "Shared by all platforms of this app." : "Subtitle can't be edited for this version.")}
+                </div>
+              )}
+            </div>
             {FIELDS.map((f) => {
               const val = formFields[f.key] || "";
               const remaining = f.limit ? f.limit - val.length : null;
@@ -353,6 +396,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       <input
                         className={inputCls}
                         value={val}
+                        readOnly={!canEdit(f.key)}
                         onChange={(e) => updateField(f.key, e.target.value)}
                         placeholder={f.label}
                       />
@@ -362,6 +406,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       <input
                         className={inputCls}
                         value={marketingVal}
+                        readOnly={!canEdit("marketingUrl")}
                         onChange={(e) => updateField("marketingUrl", e.target.value)}
                         placeholder={marketingField.label}
                       />
@@ -387,6 +432,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                       className={`${inputCls} resize-y`}
                       rows={f.rows}
                       maxLength={f.limit}
+                      readOnly={!canEdit(f.key)}
                       value={val}
                       onChange={(e) => updateField(f.key, e.target.value)}
                       placeholder={f.label}
@@ -395,6 +441,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                     <input
                       className={inputCls}
                       maxLength={f.limit}
+                      readOnly={!canEdit(f.key)}
                       value={val}
                       onChange={(e) => updateField(f.key, e.target.value)}
                       placeholder={f.label}
@@ -406,8 +453,8 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
           </div>
 
           {/* Action buttons */}
-          <div className={`flex items-center mt-6 pt-4 border-t border-dark-border-light ${locs.length >= 2 ? "justify-between" : "justify-end"}`}>
-            {locs.length >= 2 && (
+          <div className={`flex items-center mt-6 pt-4 border-t border-dark-border-light ${locs.length >= 2 && !locked ? "justify-between" : "justify-end"}`}>
+            {!locked && locs.length >= 2 && (
               <button
                 onClick={handleDelete}
                 disabled={deleting}
@@ -416,7 +463,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
                 {deleting ? "Deleting..." : "Delete Locale"}
               </button>
             )}
-            <div className="flex items-center gap-2">
+            {canSave && <div className="flex items-center gap-2">
               <button
                 onClick={handleDiscard}
                 disabled={!anyDirty}
@@ -431,7 +478,7 @@ export default function VersionLocalizationsSection({ appId, versionId, accountI
               >
                 {saving ? "Saving..." : "Save"}
               </button>
-            </div>
+            </div>}
           </div>
         </>
       )}

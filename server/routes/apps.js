@@ -268,6 +268,7 @@ router.post("/:appId/versions", async (req, res) => {
 
     apiCache.delete("apps:list");
     apiCache.deleteByPrefix(`apps:versions:${appId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
 
     res.json({
       id: data.data.id,
@@ -810,6 +811,7 @@ router.post("/:appId/versions/:versionId/localizations", async (req, res) => {
       },
     });
     apiCache.deleteByPrefix(`apps:version-locs:${versionId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${req.params.appId}:`);
     res.json(normalizeVersionLocalization(data.data));
   } catch (err) {
     console.error(`Failed to create version localization for ${versionId}:`, err.message);
@@ -861,9 +863,158 @@ router.delete("/:appId/versions/:versionId/localizations/:locId", async (req, re
   try {
     await ascFetch(account, `/v1/appStoreVersionLocalizations/${locId}`, { method: "DELETE" });
     apiCache.deleteByPrefix(`apps:version-locs:${versionId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${req.params.appId}:`);
     res.json({ success: true });
   } catch (err) {
     console.error(`Failed to delete version localization ${locId}:`, err.message);
+    res.status(502).json({ error: err.message });
+  }
+});
+
+// ── App Info Localizations (subtitle) ───────────────────────────────────────
+// Subtitle is app-level metadata, not version metadata. An app with a released
+// version and a new one in preparation has two appInfos: live and pending.
+
+const LIVE_APP_INFO_STATES = new Set([
+  "READY_FOR_SALE",
+  "READY_FOR_DISTRIBUTION",
+  "REMOVED_FROM_SALE",
+  "DEVELOPER_REMOVED_FROM_SALE",
+]);
+
+const REPLACED_APP_INFO_STATES = new Set([
+  "REPLACED_WITH_NEW_INFO",
+  "REPLACED_WITH_NEW_VERSION",
+]);
+
+function normalizeAppInfoLocalization(item) {
+  return {
+    id: item.id,
+    locale: item.attributes.locale,
+    name: item.attributes.name,
+    subtitle: item.attributes.subtitle,
+  };
+}
+
+async function listAppInfoLocalizations(account, appInfoId) {
+  const data = await ascFetch(
+    account,
+    `/v1/appInfos/${appInfoId}/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle&limit=200`
+  );
+  return (data.data || []).map(normalizeAppInfoLocalization);
+}
+
+async function loadAppInfoGroup(account, info) {
+  if (!info) return null;
+  return {
+    appInfoId: info.id,
+    state: info.state,
+    localizations: await listAppInfoLocalizations(account, info.id),
+  };
+}
+
+async function patchSubtitle(account, locId, subtitle) {
+  const data = await ascFetch(account, `/v1/appInfoLocalizations/${locId}`, {
+    method: "PATCH",
+    body: {
+      data: {
+        type: "appInfoLocalizations",
+        id: locId,
+        // Apple clears a nullable attribute with null, not "".
+        attributes: { subtitle: subtitle || null },
+      },
+    },
+  });
+  return normalizeAppInfoLocalization(data.data);
+}
+
+async function updateSubtitleByLocale(account, appInfoId, locale, subtitle) {
+  const existing = (await listAppInfoLocalizations(account, appInfoId)).find((l) => l.locale === locale);
+  return existing ? patchSubtitle(account, existing.id, subtitle) : null;
+}
+
+router.get("/:appId/app-info-localizations", async (req, res) => {
+  const { appId } = req.params;
+  const { accountId } = req.query;
+
+  const cacheKey = `apps:app-info-locs:${appId}:${accountId || "default"}`;
+  const cached = apiCache.get(cacheKey);
+  if (cached) return res.json(cached);
+
+  const accounts = getAccounts();
+  const account = accounts.find((a) => a.id === accountId) || accounts[0];
+
+  try {
+    const data = await ascFetch(account, `/v1/apps/${appId}/appInfos?fields[appInfos]=appStoreState,state`);
+    const infos = (data.data || [])
+      .map((i) => ({ id: i.id, state: i.attributes.appStoreState || i.attributes.state }))
+      .filter((i) => !REPLACED_APP_INFO_STATES.has(i.state));
+
+    const [pending, live] = await Promise.all([
+      loadAppInfoGroup(account, infos.find((i) => !LIVE_APP_INFO_STATES.has(i.state))),
+      loadAppInfoGroup(account, infos.find((i) => LIVE_APP_INFO_STATES.has(i.state))),
+    ]);
+
+    const result = { pending, live };
+    apiCache.set(cacheKey, result);
+    res.json(result);
+  } catch (err) {
+    console.error(`Failed to fetch app info localizations for ${appId}:`, err.message);
+    res.status(502).json({ error: err.message });
+  }
+});
+
+router.post("/:appId/app-info-localizations", async (req, res) => {
+  const { appId } = req.params;
+  const { accountId, appInfoId, locale, name, subtitle } = req.body;
+
+  if (!accountId || !appInfoId || !locale || !name) {
+    return res.status(400).json({ error: "accountId, appInfoId, locale and name are required" });
+  }
+
+  const account = getAccounts().find((a) => a.id === accountId);
+  if (!account) return res.status(400).json({ error: "Account not found" });
+
+  try {
+    const data = await ascFetch(account, "/v1/appInfoLocalizations", {
+      method: "POST",
+      body: {
+        data: {
+          type: "appInfoLocalizations",
+          attributes: { locale, name, subtitle },
+          relationships: { appInfo: { data: { type: "appInfos", id: appInfoId } } },
+        },
+      },
+    });
+    apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
+    res.json(normalizeAppInfoLocalization(data.data));
+  } catch (err) {
+    // Apple may already hold this locale (added along with the version locale).
+    const updated = await updateSubtitleByLocale(account, appInfoId, locale, subtitle).catch(() => null);
+    if (updated) {
+      apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
+      return res.json(updated);
+    }
+    console.error(`Failed to create app info localization for ${appId}:`, err.message);
+    res.status(502).json({ error: err.message });
+  }
+});
+
+router.patch("/:appId/app-info-localizations/:locId", async (req, res) => {
+  const { appId, locId } = req.params;
+  const { accountId, subtitle } = req.body;
+
+  if (!accountId) return res.status(400).json({ error: "accountId is required" });
+
+  const account = getAccounts().find((a) => a.id === accountId);
+  if (!account) return res.status(400).json({ error: "Account not found" });
+
+  try {
+    const data = await patchSubtitle(account, locId, subtitle);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
+    res.json(data);
+  } catch (err) {
+    console.error(`Failed to update app info localization ${locId}:`, err.message);
     res.status(502).json({ error: err.message });
   }
 });
@@ -1404,6 +1555,7 @@ function invalidateSubmitCaches(appId, versionId) {
   apiCache.deleteByPrefix(`apps:versions:${appId}:`);
   apiCache.deleteByPrefix(`apps:review-submissions:${appId}:`);
   apiCache.deleteByPrefix(`apps:version-detail:${versionId}:`);
+  apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
 }
 
 router.post("/:appId/versions/:versionId/submit", async (req, res) => {

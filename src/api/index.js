@@ -1016,3 +1016,26 @@ export async function fetchReviewDraft(appId, accountId) {
   }
   return res.json();
 }
+
+// ── App info localizations (subtitle) ────────────────────────────────────────
+
+export function fetchAppInfoLocalizations(appId, accountId) {
+  const params = new URLSearchParams({ accountId });
+  return groupLocRequest(`/api/apps/${appId}/app-info-localizations?${params}`, undefined, "Failed to fetch app info");
+}
+
+export function createAppInfoLocalization(appId, { accountId, appInfoId, locale, name, subtitle }) {
+  return groupLocRequest(`/api/apps/${appId}/app-info-localizations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ accountId, appInfoId, locale, name, subtitle }),
+  }, "Failed to create subtitle");
+}
+
+export function updateAppInfoLocalization(appId, locId, { accountId, subtitle }) {
+  return groupLocRequest(`/api/apps/${appId}/app-info-localizations/${locId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ accountId, subtitle }),
+  }, "Failed to update subtitle");
+}
