@@ -134,4 +134,60 @@ describe("App Info Localizations Routes", () => {
     expect(res.status).toBe(502);
     expect(res.body.error).toBe("Subtitle is not editable");
   });
+
+  // Each route only accepts certain version states.
+  const versionRoute = "/api/apps/app-1/versions/ver-1";
+  it.each([
+    ["creating a version", "READY_FOR_SALE", (a) => request(a).post("/api/apps/app-1/versions").send({ accountId: "acc-1", versionString: "2.0", platform: "IOS" })],
+    ["submitting", "DEVELOPER_REJECTED", (a) => request(a).post(`${versionRoute}/submit`).send({ accountId: "acc-1", platform: "IOS" })],
+    ["releasing", "PENDING_DEVELOPER_RELEASE", (a) => request(a).post(`${versionRoute}/release`).send({ accountId: "acc-1" })],
+    ["rejecting", "PENDING_DEVELOPER_RELEASE", (a) => request(a).post(`${versionRoute}/reject`).send({ accountId: "acc-1" })],
+    ["adding a version locale", "X", (a) => request(a).post(`${versionRoute}/localizations`).send({ accountId: "acc-1", locale: "ja" })],
+    ["deleting a version locale", "X", (a) => request(a).delete(`${versionRoute}/localizations/loc-1?accountId=acc-1`)],
+  ])("%s drops the cached app info", async (_label, appStoreState, act) => {
+    apiCache._store.set("apps:app-info-locs:app-1:acc-1", { pending: null, live: null });
+    const resource = {
+      id: "x",
+      attributes: { locale: "ja", appStoreState, platform: "IOS", versionString: "2.0" },
+      relationships: { appStoreVersionSubmission: { data: { id: "sub-1" } } },
+    };
+    ascFetch.mockImplementation(async (_account, path, options) => {
+      if (path.includes("reviewSubmissions") || path.includes("reviewSubmissionItems")) return { data: [] };
+      if (path.startsWith("/v1/apps/app-1/appStoreVersions")) return { data: [resource] };
+      return { data: options?.method === "DELETE" ? null : resource };
+    });
+    const res = await act(app);
+
+    expect(res.body.error).toBeUndefined();
+    expect(apiCache._store.has("apps:app-info-locs:app-1:acc-1")).toBe(false);
+  });
+
+  const createBody = { accountId: "acc-1", appInfoId: "info-next", locale: "ja", name: "My App", subtitle: "New" };
+
+  it("POST updates the locale Apple already created", async () => {
+    ascFetch.mockImplementation(async (_account, path, options) => {
+      if (options?.method === "POST") throw new Error("locale already exists");
+      if (options?.method === "PATCH") return { data: loc("il-9", "ja", "My App", "New") };
+      return { data: [loc("il-9", "ja", "My App", null)] };
+    });
+    const res = await request(app).post(URL_BASE).send(createBody);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: "il-9", subtitle: "New" });
+    expect(ascFetch).toHaveBeenCalledWith(expect.anything(), "/v1/appInfoLocalizations/il-9", {
+      method: "PATCH",
+      body: { data: { type: "appInfoLocalizations", id: "il-9", attributes: { subtitle: "New" } } },
+    });
+  });
+
+  it("POST keeps Apple's error when the locale does not exist", async () => {
+    ascFetch.mockImplementation(async (_account, _path, options) => {
+      if (options?.method === "POST") throw new Error("Name already taken");
+      return { data: [] };
+    });
+    const res = await request(app).post(URL_BASE).send(createBody);
+
+    expect(res.status).toBe(502);
+    expect(res.body.error).toBe("Name already taken");
+  });
 });

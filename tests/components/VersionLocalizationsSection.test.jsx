@@ -724,6 +724,18 @@ describe("VersionLocalizationsSection subtitle", () => {
     expect(saveButton()).toBeDisabled();
   });
 
+  it("becomes editable after the version is rejected, keeping the page", async () => {
+    fetchAppInfoLocalizations.mockResolvedValueOnce({
+      pending: { ...APP_INFO.pending, state: "WAITING_FOR_REVIEW" },
+      live: null,
+    });
+    const view = await renderReady("Fast scans", { versionState: "WAITING_FOR_REVIEW" });
+    expect(field()).toBeDisabled();
+    view.rerender(<VersionLocalizationsSection {...DEFAULT_PROPS} versionState="REJECTED" />);
+
+    await waitFor(() => expect(field()).toBeEnabled());
+  });
+
   it("Discard restores the stored subtitle", async () => {
     await renderReady();
     await typeSubtitle("Draft");

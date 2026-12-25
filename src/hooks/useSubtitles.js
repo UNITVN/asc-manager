@@ -14,11 +14,17 @@ export function useSubtitles({ appId, versionId, accountId, versionState }) {
   const [loadError, setLoadError] = useState(null);
   const [drafts, setDrafts] = useState({});
 
+  // Drafts belong to one version page.
   useEffect(() => {
-    let cancelled = false;
     setInfo(null);
     setDrafts({});
     setLoading(true);
+  }, [appId, versionId, accountId]);
+
+  // Also refetch when the version changes state (submit, reject, release):
+  // the app info state moves with it.
+  useEffect(() => {
+    let cancelled = false;
     setLoadError(null);
 
     fetchAppInfoLocalizations(appId, accountId)
@@ -33,7 +39,7 @@ export function useSubtitles({ appId, versionId, accountId, versionState }) {
       });
 
     return () => { cancelled = true; };
-  }, [appId, versionId, accountId]);
+  }, [appId, versionId, accountId, versionState]);
 
   const { group, editable } = pickSubtitleSource(info, versionState);
   const find = (locale) => group?.localizations.find((l) => l.locale === locale);

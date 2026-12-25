@@ -268,6 +268,7 @@ router.post("/:appId/versions", async (req, res) => {
 
     apiCache.delete("apps:list");
     apiCache.deleteByPrefix(`apps:versions:${appId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
 
     res.json({
       id: data.data.id,
@@ -810,6 +811,7 @@ router.post("/:appId/versions/:versionId/localizations", async (req, res) => {
       },
     });
     apiCache.deleteByPrefix(`apps:version-locs:${versionId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${req.params.appId}:`);
     res.json(normalizeVersionLocalization(data.data));
   } catch (err) {
     console.error(`Failed to create version localization for ${versionId}:`, err.message);
@@ -861,6 +863,7 @@ router.delete("/:appId/versions/:versionId/localizations/:locId", async (req, re
   try {
     await ascFetch(account, `/v1/appStoreVersionLocalizations/${locId}`, { method: "DELETE" });
     apiCache.deleteByPrefix(`apps:version-locs:${versionId}:`);
+    apiCache.deleteByPrefix(`apps:app-info-locs:${req.params.appId}:`);
     res.json({ success: true });
   } catch (err) {
     console.error(`Failed to delete version localization ${locId}:`, err.message);
@@ -893,17 +896,41 @@ function normalizeAppInfoLocalization(item) {
   };
 }
 
-async function loadAppInfoGroup(account, info) {
-  if (!info) return null;
+async function listAppInfoLocalizations(account, appInfoId) {
   const data = await ascFetch(
     account,
-    `/v1/appInfos/${info.id}/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle&limit=200`
+    `/v1/appInfos/${appInfoId}/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle&limit=200`
   );
+  return (data.data || []).map(normalizeAppInfoLocalization);
+}
+
+async function loadAppInfoGroup(account, info) {
+  if (!info) return null;
   return {
     appInfoId: info.id,
     state: info.state,
-    localizations: (data.data || []).map(normalizeAppInfoLocalization),
+    localizations: await listAppInfoLocalizations(account, info.id),
   };
+}
+
+async function patchSubtitle(account, locId, subtitle) {
+  const data = await ascFetch(account, `/v1/appInfoLocalizations/${locId}`, {
+    method: "PATCH",
+    body: {
+      data: {
+        type: "appInfoLocalizations",
+        id: locId,
+        // Apple clears a nullable attribute with null, not "".
+        attributes: { subtitle: subtitle || null },
+      },
+    },
+  });
+  return normalizeAppInfoLocalization(data.data);
+}
+
+async function updateSubtitleByLocale(account, appInfoId, locale, subtitle) {
+  const existing = (await listAppInfoLocalizations(account, appInfoId)).find((l) => l.locale === locale);
+  return existing ? patchSubtitle(account, existing.id, subtitle) : null;
 }
 
 router.get("/:appId/app-info-localizations", async (req, res) => {
@@ -962,6 +989,12 @@ router.post("/:appId/app-info-localizations", async (req, res) => {
     apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
     res.json(normalizeAppInfoLocalization(data.data));
   } catch (err) {
+    // Apple may already hold this locale (added along with the version locale).
+    const updated = await updateSubtitleByLocale(account, appInfoId, locale, subtitle).catch(() => null);
+    if (updated) {
+      apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
+      return res.json(updated);
+    }
     console.error(`Failed to create app info localization for ${appId}:`, err.message);
     res.status(502).json({ error: err.message });
   }
@@ -977,19 +1010,9 @@ router.patch("/:appId/app-info-localizations/:locId", async (req, res) => {
   if (!account) return res.status(400).json({ error: "Account not found" });
 
   try {
-    const data = await ascFetch(account, `/v1/appInfoLocalizations/${locId}`, {
-      method: "PATCH",
-      body: {
-        data: {
-          type: "appInfoLocalizations",
-          id: locId,
-          // Apple clears a nullable attribute with null, not "".
-          attributes: { subtitle: subtitle || null },
-        },
-      },
-    });
+    const data = await patchSubtitle(account, locId, subtitle);
     apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
-    res.json(normalizeAppInfoLocalization(data.data));
+    res.json(data);
   } catch (err) {
     console.error(`Failed to update app info localization ${locId}:`, err.message);
     res.status(502).json({ error: err.message });
@@ -1532,6 +1555,7 @@ function invalidateSubmitCaches(appId, versionId) {
   apiCache.deleteByPrefix(`apps:versions:${appId}:`);
   apiCache.deleteByPrefix(`apps:review-submissions:${appId}:`);
   apiCache.deleteByPrefix(`apps:version-detail:${versionId}:`);
+  apiCache.deleteByPrefix(`apps:app-info-locs:${appId}:`);
 }
 
 router.post("/:appId/versions/:versionId/submit", async (req, res) => {
